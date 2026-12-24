@@ -1,0 +1,98 @@
+import { createElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { transform } from 'sucrase'
+
+const kirim = (jenis, isi) => parent.postMessage({ belajar: true, jenis, isi }, location.origin === 'null' ? '*' : location.origin)
+const catatan = []
+
+const keTeks = (v) => {
+  if (typeof v === 'string') return v
+  if (v instanceof Error) return `${v.name}: ${v.message}`
+  try {
+    return JSON.stringify(v, (_, x) => (typeof x === 'function' ? `[fungsi ${x.name}]` : x === undefined ? 'undefined' : x), 1)?.replace(/\n\s*/g, ' ') ?? String(v)
+  } catch {
+    return String(v)
+  }
+}
+// console.error dari React memakai format %s.
+const susun = ([a, ...sisa]) =>
+  [typeof a === 'string' ? a.replace(/%[so]/g, () => keTeks(sisa.shift())) : keTeks(a), ...sisa.map(keTeks)].join(' ').trim()
+
+for (const jenis of ['log', 'warn', 'error']) {
+  const asli = console[jenis]
+  console[jenis] = (...isi) => {
+    asli(...isi)
+    const teks = susun(isi)
+    if (teks.includes('React DevTools')) return
+    if (jenis === 'log') catatan.push(teks)
+    kirim(jenis === 'log' ? 'log' : 'peringatan', teks)
+  }
+}
+window.addEventListener('error', (e) => kirim('error', e.error ? keTeks(e.error) : e.message))
+window.addEventListener('unhandledrejection', (e) => kirim('error', keTeks(e.reason)))
+
+// Form tanpa preventDefault akan memuat ulang panel hasil, jadi dicegah dan dijelaskan.
+window.addEventListener('submit', (e) => {
+  if (e.defaultPrevented) return
+  e.preventDefault()
+  kirim('error', 'Form ini akan memuat ulang halaman. Panggil e.preventDefault() di onSubmit.')
+})
+
+const akar = document.getElementById('root')
+const tunggu = (ms = 40) => new Promise((r) => setTimeout(r, ms))
+const teks = () => akar.innerText
+const namaElemen = (el) => (el.getAttribute('aria-label') ?? el.innerText).trim()
+
+const bantuan = {
+  tunggu,
+  teks,
+  catatan,
+  ada: (t) => teks().includes(t),
+  semua: (s) => [...akar.querySelectorAll(s)],
+  async klik(label) {
+    const calon = [...akar.querySelectorAll('button,[role=button],[tabindex="0"],a')]
+    const el = calon.find((e) => namaElemen(e) === label) ?? calon.find((e) => namaElemen(e).includes(label))
+    if (!el) throw new Error(`Tombol "${label}" tidak ditemukan`)
+    el.click()
+    await tunggu()
+  },
+  async isi(nilai, urutan = 0) {
+    const el = akar.querySelectorAll('input,textarea')[urutan]
+    if (!el) throw new Error('Kolom input tidak ditemukan')
+    // Lewat setter asli, karena React mengabaikan perubahan value biasa.
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, nilai)
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    await tunggu()
+  },
+}
+
+async function periksa(kodeCek, modul) {
+  const hasil = []
+  const cek = (nama, lolos) => hasil.push({ nama, lolos: Boolean(lolos) })
+  try {
+    const nama = Object.keys(bantuan)
+    const Async = (async () => {}).constructor
+    await new Async('cek', 'modul', ...nama, kodeCek)(cek, modul, ...nama.map((n) => bantuan[n]))
+  } catch (e) {
+    hasil.push({ nama: `Pemeriksaan berhenti: ${e.message}`, lolos: false })
+  }
+  kirim('hasil', hasil)
+}
+
+const { kode, cek } = JSON.parse(document.getElementById('data').textContent)
+try {
+  const js = transform(kode, { transforms: ['jsx'], jsxRuntime: 'automatic', production: true }).code
+  const modul = await import(URL.createObjectURL(new Blob([js], { type: 'text/javascript' })))
+  if (modul.default) {
+    createRoot(akar).render(createElement(modul.default))
+    await tunggu(120)
+  } else {
+    document.body.classList.add('tanpa-layar')
+  }
+  if (cek) await periksa(cek, modul)
+  kirim('siap')
+} catch (e) {
+  kirim('error', keTeks(e).replace('Error transforming /: ', '').replace('SyntaxError: SyntaxError:', 'SyntaxError:'))
+  if (cek) kirim('hasil', [{ nama: 'Kode bisa dijalankan tanpa error', lolos: false }])
+  kirim('siap')
+}

@@ -1,0 +1,17 @@
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font:16px/1.5 system-ui,sans-serif;color:#14323b}
+body.rn{padding:0}
+body.rn,body.rn #root{height:100vh;display:flex;flex-direction:column}
+body.rn #root>*{flex:1}
+body.tanpa-layar::before{content:"Kode ini tidak punya tampilan. Lihat Console di bawah.";color:#4b6670}
+h1,h2,h3{line-height:1.2;margin:0 0 .5em}
+button{font:inherit;padding:8px 14px;border:0;border-radius:8px;background:#0f4a5c;color:#fff;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+input,select{font:inherit;padding:8px 10px;border:1px solid #6c8790;border-radius:8px;max-width:100%}
+.meja{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.kartu{width:150px;min-height:96px;padding:12px;border:2px solid #0f4a5c;border-radius:12px;background:#fff;color:#14323b;text-align:left}
+.kartu.tertutup{background:#0f4a5c;color:#fff}
+.kartu.dipilih{outline:4px solid #f2b632}
+.nomor{font-weight:700;font-size:20px}
+.baris{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.ok{color:#17693f;font-weight:600}.salah{color:#b3263f;font-weight:600}
