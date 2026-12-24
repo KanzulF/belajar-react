@@ -217,7 +217,8 @@ await klik('Petunjuk 2')
 cek('Petunjuk 2 mengurangi 2 menit', ada('jam dan menit') && sekitar(720))
 await isi('0815'); await klik('Buka')
 cek('Laci membuka kartu 31 dan 33', ada('Kunci berkarat') && ada('Surat pemilik'))
-cek('Kemajuan tersimpan di localStorage', localStorage.length > 0)
+await muatUlang()
+cek('Kemajuan bertahan setelah dimuat ulang', ada('Kunci berkarat') && sekitar(720))
 await klik('Ruang depan'); await klik('Ambil 40')
 cek('Peti tidak punya form kode', semua('input').length === 0)
 await klik('Kunci berkarat'); await klik('Pakai pada Peti besi')
@@ -229,6 +230,12 @@ await isi('9723'); await klik('Buka')
 cek('Menang', ada('Kalian berhasil keluar'))
 await klik('Main lagi')
 cek('Main lagi kembali ke pembuka', semua('button').some((b) => b.textContent.includes('Mulai')))
+await klik('Mulai'); await klik('Ambil 27')
+const salah = async (n) => { for (let i = 0; i < n; i++) { await isi('1111'); await klik('Buka') } }
+await salah(3)
+cek('Salah ketiga mengurangi 3 menit', sekitar(540))
+await salah(3); await tunggu(400)
+cek('Waktu habis mengakhiri game', ada('Waktu habis'))
 ```
 
 ```jsx kunci

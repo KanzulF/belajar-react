@@ -1,8 +1,9 @@
 import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { transform } from 'sucrase'
+import { KUNCI } from './materi.js'
 
-const kirim = (jenis, isi) => parent.postMessage({ belajar: true, jenis, isi }, location.origin === 'null' ? '*' : location.origin)
+const kirim = (jenis, isi) => parent.postMessage({ belajar: true, jenis, isi }, window.origin)
 const catatan = []
 
 const keTeks = (v) => {
@@ -31,6 +32,11 @@ for (const jenis of ['log', 'warn', 'error']) {
 window.addEventListener('error', (e) => kirim('error', e.error ? keTeks(e.error) : e.message))
 window.addEventListener('unhandledrejection', (e) => kirim('error', keTeks(e.reason)))
 
+// clear() dari kode pelajar tidak boleh ikut menghapus kemajuan belajarnya.
+Storage.prototype.clear = function () {
+  for (const k of Object.keys(this)) if (k !== KUNCI) this.removeItem(k)
+}
+
 // Form tanpa preventDefault akan memuat ulang panel hasil, jadi dicegah dan dijelaskan.
 window.addEventListener('submit', (e) => {
   if (e.defaultPrevented) return
@@ -38,10 +44,25 @@ window.addEventListener('submit', (e) => {
   kirim('error', 'Form ini akan memuat ulang halaman. Panggil e.preventDefault() di onSubmit.')
 })
 
+const { kode, cek } = JSON.parse(document.getElementById('data').textContent)
 const akar = document.getElementById('root')
+let pohon
 const tunggu = (ms = 40) => new Promise((r) => setTimeout(r, ms))
 const teks = () => akar.innerText
 const namaElemen = (el) => (el.getAttribute('aria-label') ?? el.innerText).trim()
+
+async function pasang() {
+  const js = transform(kode, { transforms: ['jsx'], jsxRuntime: 'automatic', production: true }).code
+  const modul = await import(URL.createObjectURL(new Blob([js], { type: 'text/javascript' })))
+  if (modul.default) {
+    pohon = createRoot(akar)
+    pohon.render(createElement(modul.default))
+    await tunggu(120)
+  } else {
+    document.body.classList.add('tanpa-layar')
+  }
+  return modul
+}
 
 const bantuan = {
   tunggu,
@@ -49,6 +70,11 @@ const bantuan = {
   catatan,
   ada: (t) => teks().includes(t),
   semua: (s) => [...akar.querySelectorAll(s)],
+  // Seperti memuat ulang halaman: state hilang, localStorage tetap ada.
+  async muatUlang() {
+    pohon.unmount()
+    await pasang()
+  },
   async klik(label) {
     const calon = [...akar.querySelectorAll('button,[role=button],[tabindex="0"],a')]
     const el = calon.find((e) => namaElemen(e) === label) ?? calon.find((e) => namaElemen(e).includes(label))
@@ -79,16 +105,15 @@ async function periksa(kodeCek, modul) {
   kirim('hasil', hasil)
 }
 
-const { kode, cek } = JSON.parse(document.getElementById('data').textContent)
-try {
-  const js = transform(kode, { transforms: ['jsx'], jsxRuntime: 'automatic', production: true }).code
-  const modul = await import(URL.createObjectURL(new Blob([js], { type: 'text/javascript' })))
-  if (modul.default) {
-    createRoot(akar).render(createElement(modul.default))
-    await tunggu(120)
-  } else {
-    document.body.classList.add('tanpa-layar')
+if (cek) {
+  try {
+    localStorage.clear() // sisa permainan sebelumnya tidak boleh memengaruhi penilaian
+  } catch {
+    // Penyimpanan diblokir browser: tidak ada sisa yang perlu dibuang.
   }
+}
+try {
+  const modul = await pasang()
   if (cek) await periksa(cek, modul)
   kirim('siap')
 } catch (e) {

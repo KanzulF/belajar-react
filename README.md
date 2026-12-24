@@ -2,8 +2,10 @@
 
 Situs belajar React dan React Native dengan editor kode di browser. Statis, tanpa server.
 
+Jalankan `npm install` sekali, lalu:
+
 - `npm start`: build lalu buka http://localhost:4173
 - `npm test`: menjalankan semua contoh, soal, dan kunci di Chrome/Edge (atur `BROWSER_PATH` kalau lokasinya berbeda)
 - `npm run deploy`: tes, lalu pasang ke Firebase Hosting
 
-Materi ada di `materi/*.md`. `@@ slug` membuka pelajaran baru. Blok kode khusus: `jsx contoh`, `jsx latihan` diikuti `cek` dan `jsx kunci`, serta `kuis`. Tambahkan `rn` untuk tampilan HP.
+Materi ada di `materi/*.md`. `@@ slug` membuka pelajaran baru. Blok kode khusus: `jsx contoh`, `jsx latihan` diikuti `cek` dan `jsx kunci`, serta `kuis`. Tambahkan `rn` untuk tampilan HP. Paling banyak satu `latihan` per pelajaran, dan jangan mengganti slug: keduanya dipakai sebagai kunci simpanan pelajar.

@@ -441,11 +441,13 @@ Jawab dulu di kertas:
 
 ## Bagian 2: konten yang bisa dimenangkan
 
-Tulis kontenmu dengan bentuk data dari [proyek web](#/proyek-web). Pemeriksa di bawah memainkan kontenmu secara otomatis. Syaratnya: minimal 8 kartu, 3 gembok (salah satunya `akhir: true`), 1 gabungan, 3 petunjuk per gembok, tidak ada kartu buntu, dan bisa dimenangkan.
+Tulis kontenmu dengan bentuk data dari [proyek web](#/proyek-web). Pemeriksa di bawah memainkan kontenmu secara otomatis. Syaratnya: ada `pembuka` dan `menit`, minimal 8 kartu, 3 gembok (salah satunya `akhir: true`), 1 gabungan antara benda dan gembok, 3 petunjuk dan `membuka` di tiap gembok (boleh `[]`), tidak ada kartu buntu, dan bisa dimenangkan.
 
 ```jsx latihan
 export const KONTEN = {
   judul: '',
+  pembuka: '',
+  menit: 15,
   mulai: [1],
   kartu: [
     { nomor: 1, jenis: 'tempat', judul: 'Tempat awal', isi: '', terlihat: [] },
@@ -455,7 +457,7 @@ export const KONTEN = {
 ```
 
 ```cek
-const { judul, mulai, kartu, gabungan } = modul.KONTEN
+const { judul, pembuka, menit, mulai, kartu, gabungan } = modul.KONTEN
 const nomor = kartu.map((k) => k.nomor)
 const gembok = kartu.filter((k) => k.jenis === 'gembok')
 const terbuka = new Set(mulai), terpecahkan = new Set()
@@ -469,9 +471,13 @@ for (let berubah = true; berubah; ) {
   }
   berubah = terbuka.size + terpecahkan.size > sebelum
 }
+cek('Ada pembuka, dan menit berupa angka di atas 0', pembuka && typeof menit === 'number' && menit > 0)
 cek('Ada judul, dan semua kartu punya judul dan isi', judul && kartu.every((k) => k.judul && k.isi))
 cek('Minimal 8 kartu dengan nomor unik', nomor.length >= 8 && new Set(nomor).size === nomor.length)
 cek('Minimal 3 gembok dan 1 gabungan', gembok.length >= 3 && gabungan.length >= 1)
+const jenis = (n) => kartu.find((k) => k.nomor === n)?.jenis
+cek('Tiap gabungan berisi satu benda dan satu gembok', gabungan.length > 0 && gabungan.every((g) => g.kartu.map(jenis).sort().join() === 'benda,gembok'))
+cek('Tiap gembok punya membuka, walaupun kosong', gembok.length > 0 && gembok.every((k) => Array.isArray(k.membuka)))
 cek('Tepat satu gembok akhir', gembok.filter((k) => k.akhir).length === 1)
 cek('Kode berupa teks 4 angka', gembok.length > 0 && gembok.every((k) => k.kode === undefined || (typeof k.kode === 'string' && /^\d{4}$/.test(k.kode))))
 cek('Tiap gembok punya 3 petunjuk', gembok.length > 0 && gembok.every((k) => k.petunjuk?.length === 3))

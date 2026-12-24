@@ -3,7 +3,7 @@ import { keymap } from '@codemirror/view'
 import { indentWithTab } from '@codemirror/commands'
 import { javascript } from '@codemirror/lang-javascript'
 import { marked } from 'marked'
-import { ambilBlok, bacaKuis, bacaMateri } from './materi.js'
+import { ambilBlok, bacaCentang, bacaKuis, bacaMateri, KUNCI } from './materi.js'
 import { jalankan } from './runner.js'
 import beranda from '../materi/beranda.md'
 import m1 from '../materi/minggu1.md'
@@ -19,20 +19,44 @@ const minggu = bacaMateri([m1, m2, m3, m4, m5, m6, m7, m8])
 const semua = minggu.flatMap((m, i) => m.pelajaran.map((p) => ({ ...p, minggu: i + 1 })))
 semua.forEach((p, i) => (p.nomor = i + 1))
 
-const KUNCI = 'situs-belajar-react'
+const MAKS_KONSOL = 200
 let simpanan = { selesai: {}, kode: {}, benar: {}, centang: {} }
-try {
-  simpanan = { ...simpanan, ...JSON.parse(localStorage.getItem(KUNCI)) }
-} catch {
-  // Simpanan rusak atau diblokir browser: mulai dari kosong.
+function muat() {
+  try {
+    simpanan = { ...simpanan, ...JSON.parse(localStorage.getItem(KUNCI)) }
+  } catch {
+    // Simpanan rusak atau diblokir browser: lanjut dengan yang ada di memori.
+  }
 }
-function simpan() {
+// Dibaca ulang sebelum ditulis, karena tab lain mungkin sudah menyimpan sesuatu.
+function ubah(perubahan) {
+  muat()
+  perubahan(simpanan)
   try {
     localStorage.setItem(KUNCI, JSON.stringify(simpanan))
   } catch {
     // Mode privat bisa menolak penyimpanan; belajar tetap jalan.
   }
 }
+
+muat()
+// Simpanan versi 1 memakai urutan blok sebagai kunci. Pindahkan sekali ke kunci tetap.
+if (simpanan.versi !== 2)
+  ubah((s) => {
+    const pindah = (peta, lama, baru) => {
+      if (peta[lama] === undefined) return
+      peta[baru] ??= peta[lama]
+      delete peta[lama]
+    }
+    for (const { slug, md } of [{ slug: 'beranda', md: beranda }, ...semua]) {
+      ambilBlok(marked.lexer(md), slug).forEach((b, i) => {
+        pindah(s.kode, `${slug}/${i}`, b.id)
+        pindah(s.benar, `${slug}/${i}`, b.id)
+      })
+      bacaCentang(md).forEach((teks, i) => pindah(s.centang, `${slug}/${i}`, `${slug}/${teks}`))
+    }
+    s.versi = 2
+  })
 
 const $ = (s, dari = document) => dari.querySelector(s)
 const aman = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -50,6 +74,10 @@ function bukaMenu(buka) {
   menu.classList.toggle('buka', buka)
   tombolMenu.setAttribute('aria-expanded', buka)
 }
+$('.lewati').onclick = (e) => {
+  e.preventDefault() // hash dipakai untuk alamat materi
+  isi.focus()
+}
 tombolMenu.onclick = () => bukaMenu(!menu.classList.contains('buka'))
 
 function gambarMenu(aktif) {
@@ -63,7 +91,8 @@ function gambarMenu(aktif) {
     .join('')
 }
 
-function editor(blok, id) {
+function editor(blok) {
+  const { id } = blok
   const latihan = blok.jenis === 'latihan'
   const kotak = el(`<section class="editor" aria-label="${latihan ? 'Latihan' : 'Contoh kode'}">
 <div class="alat"><strong>${latihan ? 'Latihan' : 'Contoh'}</strong><span class="status"></span>
@@ -79,6 +108,7 @@ ${blok.kunci ? '<details class="kunci"><summary>Kunci jawaban</summary><pre><cod
   tandai()
 
   const lari = (cek) => {
+    let jumlahBaris = 0
     nilai.replaceChildren()
     konsol.hidden = true
     $('pre', konsol).replaceChildren()
@@ -87,16 +117,17 @@ ${blok.kunci ? '<details class="kunci"><summary>Kunci jawaban</summary><pre><cod
       if (p.jenis === 'hasil') {
         nilai.replaceChildren(...p.isi.map((h) => el(`<li class="${h.lolos ? 'lolos' : 'gagal'}"><b>${h.lolos ? 'Benar' : 'Belum'}</b> ${aman(h.nama)}</li>`)))
         if (p.isi.length && p.isi.every((h) => h.lolos)) {
-          simpanan.benar[id] = true
-          simpan()
+          ubah((s) => (s.benar[id] = true))
           tandai()
         }
         return
       }
+      if (++jumlahBaris > MAKS_KONSOL + 1) return
       konsol.hidden = false
       const baris = document.createElement('span')
-      baris.className = p.jenis
-      baris.textContent = `${p.isi}\n`
+      const penuh = jumlahBaris > MAKS_KONSOL
+      baris.className = penuh ? 'error' : p.jenis
+      baris.textContent = penuh ? `Berhenti menampilkan setelah ${MAKS_KONSOL} baris. Mungkin ada kode yang berulang terus, misalnya effect tanpa array ketergantungan.` : `${p.isi}\n`
       $('pre', konsol).append(baris)
     })
   }
@@ -111,24 +142,26 @@ ${blok.kunci ? '<details class="kunci"><summary>Kunci jawaban</summary><pre><cod
       EditorView.contentAttributes.of({ 'aria-label': 'Editor kode' }),
       EditorView.updateListener.of((u) => {
         if (!u.docChanged) return
-        simpanan.kode[id] = u.state.doc.toString()
-        simpan()
+        ubah((s) => (s.kode[id] = u.state.doc.toString()))
       }),
     ],
   })
-  const ganti = (teks) => tampilan.dispatch({ changes: { from: 0, to: tampilan.state.doc.length, insert: teks } })
+  const ganti = (teks) => {
+    const kini = tampilan.state.doc.toString()
+    if (![blok.kode, blok.kunci, teks].includes(kini) && !confirm('Kode yang sudah kamu tulis di editor ini akan diganti. Lanjutkan?')) return false
+    tampilan.dispatch({ changes: { from: 0, to: tampilan.state.doc.length, insert: teks } })
+    return true
+  }
 
   $('.jalan', kotak).onclick = () => lari()
   if (latihan) $('.cek', kotak).onclick = () => lari(blok.cek)
   $('.ulang', kotak).onclick = () => {
-    ganti(blok.kode)
-    delete simpanan.kode[id]
-    simpan()
+    if (ganti(blok.kode)) ubah((s) => delete s.kode[id])
   }
   if (blok.kunci) {
     $('.kunci code', kotak).textContent = blok.kunci
     $('.muat', kotak).onclick = () => {
-      ganti(blok.kunci)
+      if (!ganti(blok.kunci)) return
       lari(blok.cek)
       kotak.scrollIntoView({ block: 'start' })
     }
@@ -163,29 +196,25 @@ function kuis(teks, id) {
 
 function gambarMd(md, slug) {
   const tokens = marked.lexer(md)
-  ambilBlok(tokens)
+  ambilBlok(tokens, slug)
   const wadah = document.createDocumentFragment()
-  let nomorBlok = 0
   for (const t of tokens) {
     if (t.lewati) continue
     if (t.blok) {
-      const id = `${slug}/${nomorBlok++}`
-      wadah.append(t.blok.jenis === 'kuis' ? kuis(t.blok.kode, id) : editor(t.blok, id))
+      wadah.append(t.blok.jenis === 'kuis' ? kuis(t.blok.kode, t.blok.id) : editor(t.blok))
       continue
     }
     const sementara = document.createElement('template')
     sementara.innerHTML = marked.parser([t])
     wadah.append(sementara.content)
   }
+  const centang = bacaCentang(md)
   wadah.querySelectorAll('input[type=checkbox]').forEach((c, i) => {
-    const id = `${slug}/${i}`
+    const id = `${slug}/${centang[i]}`
     c.disabled = false
     c.checked = Boolean(simpanan.centang[id])
     c.setAttribute('aria-label', c.closest('li').textContent.trim())
-    c.onchange = () => {
-      simpanan.centang[id] = c.checked
-      simpan()
-    }
+    c.onchange = () => ubah((s) => (s.centang[id] = c.checked))
   })
   wadah.querySelectorAll('a[href^=http]').forEach((a) => {
     a.target = '_blank'
@@ -227,8 +256,8 @@ function gambarPelajaran(p) {
   }
   tulis()
   tombol.onclick = () => {
-    simpanan.selesai[p.slug] = !simpanan.selesai[p.slug]
-    simpan()
+    const selesai = !simpanan.selesai[p.slug]
+    ubah((s) => (s.selesai[p.slug] = selesai))
     tulis()
     gambarMenu(p.slug)
   }
@@ -246,10 +275,7 @@ function gambar(fokus) {
   scrollTo(0, 0)
   if (fokus) isi.focus({ preventScroll: true })
 }
-window.addEventListener('hashchange', () => {
-  if (location.hash === '#isi') return isi.focus()
-  gambar(true)
-})
+window.addEventListener('hashchange', () => gambar(true))
 gambar()
 
 window.jalankanKode = jalankan // dipakai test.mjs

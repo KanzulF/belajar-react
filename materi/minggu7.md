@@ -490,6 +490,9 @@ await klik('OK')
 cek('Salah pertama', ada('Salah, sisa 2 kali') && ada('_ _ _ _'))
 await tekan(['4', '7', '1', '9', 'OK'])
 cek('Kode benar membuka brankas', ada('Brankas terbuka') && semua('[role=button]').length === 0)
+await muatUlang()
+for (let i = 0; i < 3; i++) await tekan(['1', '1', '1', '1', 'OK'])
+cek('Tiga kali salah mengunci brankas', ada('Terkunci') && semua('[role=button]').length === 0)
 ```
 
 ```jsx kunci

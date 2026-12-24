@@ -1,3 +1,6 @@
+// Kunci localStorage milik situs. Kode pelajar berbagi localStorage yang sama.
+export const KUNCI = 'situs-belajar-react'
+
 // Format berkas materi: "@@ minggu Judul" membuka minggu, "@@ slug" membuka pelajaran.
 export function bacaMateri(daftarBerkas) {
   return daftarBerkas.map((isi) => {
@@ -15,8 +18,18 @@ export function bacaMateri(daftarBerkas) {
   })
 }
 
+const sidik = (teks) => {
+  let h = 0
+  for (const c of teks) h = (h * 31 + c.codePointAt(0)) | 0
+  return (h >>> 0).toString(36)
+}
+
+// Teks centang dipakai sebagai kunci simpanan, supaya tetap cocok saat urutannya berubah.
+export const bacaCentang = (md) => [...md.matchAll(/^- \[ \] (.+)$/gm)].map((m) => m[1])
+
+// Kunci simpanan tidak memakai urutan: satu latihan per pelajaran, contoh dikenali dari isinya.
 // Blok kode khusus: contoh, latihan (diikuti cek dan kunci), kuis.
-export function ambilBlok(tokens) {
+export function ambilBlok(tokens, slug) {
   const blok = []
   for (const t of tokens) {
     if (t.type !== 'code') continue
@@ -29,7 +42,8 @@ export function ambilBlok(tokens) {
       t.lewati = true
       continue
     }
-    t.blok = { jenis, kode: t.text, rn: kata.includes('rn'), galat: kata.includes('galat') }
+    const id = `${slug}/${jenis === 'latihan' ? jenis : `${jenis}-${sidik(t.text)}`}`
+    t.blok = { id, jenis, kode: t.text, rn: kata.includes('rn'), galat: kata.includes('galat') }
     blok.push(t.blok)
   }
   return blok

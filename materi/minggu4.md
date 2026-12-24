@@ -371,11 +371,14 @@ Bayangkan setiap klien memesan escape room dengan cerita berbeda. Kalau ceritany
   mulai: [1],
   kartu: [
     { nomor: 1, jenis: 'tempat', judul: 'Ruang depan', terlihat: [12, 27] },
-    { nomor: 27, jenis: 'gembok', judul: 'Laci', kode: '0815', membuka: [31] },
+    { nomor: 27, jenis: 'gembok', judul: 'Laci', kode: '0815', membuka: [40] },
+    { nomor: 40, jenis: 'gembok', judul: 'Peti besi', membuka: [50] },
   ],
-  gabungan: [{ kartu: [12, 40], membuka: [50] }],
+  gabungan: [{ kartu: [12, 40] }],
 }
 ```
+
+Gembok dibuka dengan salah satu cara: lewat `kode`, atau lewat `gabungan` dengan sebuah benda. Isinya selalu ada di `membuka`. Proyek minggu 6 memakai bentuk yang sama.
 
 ## Menggabungkan kartu
 
@@ -419,7 +422,7 @@ export default function Gabung() {
 Penulis konten bisa salah: nomor yang tidak ada, atau kartu yang tidak pernah bisa dicapai. Lebih baik ketahuan saat konten dibuat daripada saat 30 orang sedang bermain.
 
 ```jsx contoh
-export function periksaKonten({ mulai, kartu }) {
+export function periksaKonten({ mulai, kartu, gabungan = [] }) {
   const nomor = kartu.map((k) => k.nomor)
   const masalah = []
 
@@ -427,7 +430,10 @@ export function periksaKonten({ mulai, kartu }) {
   for (const k of kartu) {
     for (const n of [...(k.terlihat ?? []), ...(k.membuka ?? [])])
       if (!nomor.includes(n)) masalah.push(`Kartu ${k.nomor} menunjuk ke ${n}, padahal kartu itu tidak ada`)
-    if (k.jenis === 'gembok' && !/^\d{4}$/.test(k.kode)) masalah.push(`Gembok ${k.nomor} harus punya kode 4 angka`)
+    if (k.jenis !== 'gembok') continue
+    if (k.kode === undefined) {
+      if (!gabungan.some((g) => g.kartu.includes(k.nomor))) masalah.push(`Gembok ${k.nomor} tidak punya kode atau gabungan`)
+    } else if (typeof k.kode !== 'string' || !/^\d{4}$/.test(k.kode)) masalah.push(`Kode gembok ${k.nomor} harus berupa teks 4 angka`)
   }
   if (mulai.length === 0) masalah.push('Tidak ada kartu awal')
   return masalah
@@ -437,8 +443,10 @@ console.log(periksaKonten({
   mulai: [1],
   kartu: [
     { nomor: 1, jenis: 'tempat', terlihat: [12, 99] },
-    { nomor: 12, jenis: 'gembok', kode: 815, membuka: [1] },
+    { nomor: 12, jenis: 'gembok', kode: 8150, membuka: [1] }, // angka, bukan teks
+    { nomor: 40, jenis: 'gembok', membuka: [] },
   ],
+  gabungan: [{ kartu: [12, 40] }],
 }))
 ```
 
