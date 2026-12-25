@@ -77,7 +77,7 @@ console.log(sisa < 60 && 'Cepat, kurang dari semenit!')
 ? Apa hasil `const f = (a) => { a * 2 }` saat `f(3)` dipanggil?
 - 6
 + undefined
-- Error
+- Error karena `return` tidak ditulis
 > Ada kurung kurawal tetapi tidak ada `return`, jadi fungsinya tidak mengembalikan apa pun.
 
 ? Mana yang mengambil `judul` dari object `kartu`?
@@ -335,7 +335,7 @@ const konten = await jawaban.json()
 ? Kenapa `jawaban.ok` perlu diperiksa setelah `fetch`?
 - Supaya lebih cepat
 + Karena jawaban 404 tidak melempar error
-- Karena JSON selalu rusak
+- Karena `json()` hanya bisa dipanggil kalau `ok`
 > `fetch` hanya gagal kalau jaringannya gagal. Status 404 atau 500 tetap dianggap berhasil dijawab.
 ```
 

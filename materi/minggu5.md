@@ -78,12 +78,12 @@ export default function Game() {
 ? Dua komponen memanggil `useHitungMundur(60)`. Apakah waktunya sama persis dan dibagi?
 - Ya, hook berbagi state
 + Tidak, masing-masing punya state sendiri
-- Hanya kalau di berkas yang sama
+- Ya, tetapi hanya kalau kedua komponennya bersaudara
 > Hook membagi logika. Untuk membagi nilai, pindahkan ke induk atau pakai context.
 
 ? Kenapa `JSON.parse` dibungkus `try/catch`?
 + Isi penyimpanan yang rusak akan membuat game gagal dibuka
-- `localStorage` selalu error
+- `localStorage` selalu error saat pertama kali dibuka di HP
 - Supaya lebih cepat
 > Tanpa itu, satu data rusak membuat pemain tidak bisa membuka game sama sekali.
 ```
@@ -210,7 +210,7 @@ Tulis kalimat utuh sebagai fungsi, seperti `sisa` di atas. Jangan menyambung pot
 ? Komponen membaca context tanpa ada pembungkusnya. Nilai apa yang didapat?
 - Error
 + Nilai bawaan dari `createContext`
-- `null` selalu
+- Nilai terakhir yang pernah diberikan pembungkus lain
 > `createContext('id')` memberi `'id'` kalau tidak ada pembungkus di atasnya.
 
 ? Data hanya dipakai anak langsung. Mana yang lebih baik?
@@ -392,7 +392,7 @@ Di proyek Vite, letakkan berkasnya di `public/suara/klik.wav`.
 
 ```kuis
 ? Apa yang terjadi di layar setelah `hitung.current = 5`?
-- Layar menampilkan 5
+- Layar menampilkan 5 setelah effect berikutnya berjalan
 + Tidak ada, karena mengubah ref tidak menggambar ulang
 - Error
 > Kalau nilainya perlu terlihat, pakai state.
@@ -400,7 +400,7 @@ Di proyek Vite, letakkan berkasnya di `public/suara/klik.wav`.
 ? Kenapa bunyi yang diputar saat halaman baru dibuka sering tidak terdengar?
 + Browser menolaknya sebelum pemain berinteraksi
 - Berkas suara terlalu besar
-- `useRef` belum siap
+- `useRef` baru terisi setelah pemain mengklik tombolnya
 > Kebijakan autoplay mencegah halaman berbunyi tanpa diminta.
 ```
 
@@ -574,19 +574,19 @@ export default function Kartu() {
 ? Kenapa posisi nomor memakai persen, bukan piksel?
 + Posisinya tetap pas saat ukuran gambar berubah
 - Persen lebih cepat digambar
-- Piksel tidak bisa dipakai di React
+- `position: absolute` hanya menerima nilai persen
 > Gambar di HP lebih kecil. Posisi piksel akan meleset dari bendanya.
 
 ? Apa yang dilakukan `prefers-reduced-motion: reduce`?
 - Mematikan semua gambar
 + Menerapkan gaya khusus untuk pemain yang meminta gerakan dikurangi
-- Memperlambat animasi di HP lama
+- Memperlambat semua animasi secara otomatis di HP yang sudah lama
 > Pengaturannya berasal dari sistem operasi pemain.
 ```
 
 ## Latihan
 
-Tampilkan gambar dengan `alt` yang jelas dan satu tombol "Ambil 12" serta "Ambil 40" di posisinya masing-masing. Setelah diambil, tombolnya hilang dari gambar dan judul kartunya muncul di bawah dalam elemen ber-class `kartu`.
+Tampilkan gambar dengan `alt` yang jelas dan satu tombol "Ambil 12" serta "Ambil 40" di posisinya masing-masing. Beri gambar `display: 'block'` seperti di contoh, supaya persennya tidak meleset. Setelah diambil, tombolnya hilang dari gambar dan judul kartunya muncul di bawah dalam elemen ber-class `kartu`.
 
 ```jsx latihan
 import { useState } from 'react'
@@ -694,13 +694,13 @@ export default function Ruang() {
 ? Layar menampilkan "Objects are not valid as a React child". Apa penyebab yang paling mungkin?
 + Menulis `{kartu}` padahal maksudnya `{kartu.judul}`
 - Kartu tidak punya `key`
-- Props kurang
+- Komponen dipanggil tanpa props yang dibutuhkannya
 > React bisa menampilkan teks dan angka, tetapi tidak object biasa.
 
 ? Kenapa `<div onClick>` buruk untuk kartu?
 - `div` tidak menerima klik
 + Tidak bisa difokus atau ditekan lewat keyboard
-- Warnanya tidak bisa diubah
+- `div` digambar ulang lebih sering daripada tombol
 > `<button>` memberi fokus, Enter, Spasi, dan peran yang benar tanpa kode tambahan.
 ```
 
@@ -788,7 +788,7 @@ Buat game mencari pasangan. Tugas ini menguji effect, penyimpanan, dan penangana
 
 ## Aturan
 
-1. Ada 6 kartu (3 pasang), semuanya tertutup. Tiap kartu adalah tombol dengan `aria-label` "Kartu 1" sampai "Kartu 6".
+1. Ada 6 kartu (3 pasang), semuanya tertutup. Tiap kartu adalah tombol dengan `aria-label` yang diawali "Kartu 1" sampai "Kartu 6". Setelah terbuka, isinya boleh ditambahkan, misalnya "Kartu 1, 🔑".
 2. Pemain membuka dua kartu. Kalau sama, keduanya tetap terbuka. Kalau beda, keduanya menutup setelah 500 ms.
 3. Selama dua kartu yang berbeda masih terbuka, klik lain diabaikan. Mengklik kartu yang sama dua kali tidak dihitung sebagai pasangan.
 4. Tampilkan "Langkah: 0" (bertambah setiap dua kartu dibuka) dan "Selesai!" setelah semua cocok.
@@ -808,7 +808,7 @@ export default function Memori() {
 ```
 
 ```cek
-const isiKartu = (n) => semua(`[aria-label="Kartu ${n}"]`)[0]?.textContent ?? ''
+const isiKartu = (n) => semua(`[aria-label^="Kartu ${n}"]`)[0]?.textContent ?? ''
 cek('Enam kartu tertutup', semua('[aria-label^="Kartu "]').length === 6 && !/🔑|📜/u.test(teks()))
 await klik('Kartu 1'); await klik('Kartu 1')
 cek('Klik kartu yang sama bukan pasangan', isiKartu(1).includes('🔑') && ada('Langkah: 0'))
@@ -878,7 +878,7 @@ export default function Memori() {
           return (
             <button
               key={i}
-              aria-label={`Kartu ${i + 1}`}
+              aria-label={terlihat ? `Kartu ${i + 1}, ${isi}` : `Kartu ${i + 1}`}
               className={terlihat ? 'kartu' : 'kartu tertutup'}
               onClick={() => klik(i)}
             >
@@ -900,4 +900,4 @@ export default function Memori() {
 - [ ] Mengklik secepat mungkin tidak merusak game.
 - [ ] Tantangan: acak kartunya, dan simpan urutannya supaya tidak berubah saat dilanjutkan.
 
-**Pembahasan:** `key={i}` aman di sini karena posisi kartu tidak pernah berubah. Kartu yang sedang dibuka sengaja tidak disimpan, supaya pemain yang kembali tidak menemukan game dalam keadaan setengah jalan. Untuk pembaca layar, versi produksi sebaiknya mengubah `aria-label` menjadi misalnya "Kartu 1, kunci" setelah terbuka.
+**Pembahasan:** `key={i}` aman di sini karena posisi kartu tidak pernah berubah. Kartu yang sedang dibuka sengaja tidak disimpan, supaya pemain yang kembali tidak menemukan game dalam keadaan setengah jalan. `aria-label` ikut berubah setelah kartu terbuka, supaya pengguna pembaca layar juga tahu isinya.

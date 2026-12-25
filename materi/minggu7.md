@@ -85,7 +85,7 @@ Tanpa memasang apa pun, kode juga bisa dicoba di [Expo Snack](https://snack.expo
 ? Kenapa `<View>Halo</View>` error di HP?
 + Teks harus berada di dalam `<Text>`
 - `View` harus punya `style`
-- `Halo` harus di dalam `{ }`
+- Teks di JSX harus ditulis di dalam `{ }`
 > Tidak seperti `div`, `View` tidak bisa menampilkan teks langsung.
 
 ? Mana yang benar untuk menanggapi sentuhan?
@@ -364,14 +364,14 @@ Di HP, papan ketik bisa menutupi input. Bungkus layar dengan `KeyboardAvoidingVi
 ```kuis
 ? Apa yang diterima fungsi `onChangeText`?
 + Teksnya langsung
-- Object event
+- Object event, seperti `onChange` di web
 - Angka
 > Karena itu `onChangeText={setCari}` cukup, tanpa `e.target.value`.
 
 ? Kapan `FlatList` lebih tepat daripada `map`?
 - Selalu
 + Saat daftarnya panjang atau jumlahnya tidak diketahui
-- Saat isinya gambar
+- Saat isinya gambar, karena `map` hanya bisa menampilkan teks
 > `FlatList` hanya menggambar yang terlihat. Untuk daftar pendek, `map` lebih sederhana.
 ```
 

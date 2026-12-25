@@ -1,6 +1,6 @@
 import { build } from 'esbuild'
 import { createRequire } from 'node:module'
-import { rmSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 
 const require = createRequire(import.meta.url)
 const umum = { bundle: true, format: 'esm', minify: true, target: 'es2022', logLevel: 'warning' }
@@ -20,7 +20,7 @@ for (const [berkas, paket] of [
   )
 }
 
-for (const d of ['public/assets', 'public/runtime']) rmSync(d, { recursive: true, force: true })
+rmSync('public/runtime', { recursive: true, force: true })
 
 const nama = (hasil) => Object.fromEntries(
   Object.entries(hasil.metafile.outputs).filter(([, o]) => o.entryPoint).map(([b, o]) => [o.entryPoint, b.replace('public', '')]),
@@ -52,10 +52,9 @@ const [paket, bingkai] = await Promise.all([
 ])
 
 const p = nama(paket)
-await build({
-  ...umum,
+const situs = await build({
+  ...panel,
   entryPoints: ['src/app.js', 'src/style.css'],
-  outdir: 'public/assets',
   loader: { '.md': 'text' },
   define: {
     BERKAS: JSON.stringify({
@@ -71,3 +70,9 @@ await build({
     }),
   },
 })
+
+const s = nama(situs)
+writeFileSync(
+  'public/index.html',
+  readFileSync('src/index.html', 'utf8').replace('%app%', s['src/app.js']).replace('%style%', s['src/style.css']),
+)

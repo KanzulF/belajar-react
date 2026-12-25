@@ -86,12 +86,12 @@ export default function Game() {
 ? Kapan `useReducer` lebih cocok daripada `useState`?
 - Selalu
 + Saat satu kejadian mengubah beberapa hal yang saling terkait
-- Saat state berupa angka
+- Saat state berupa angka yang sering bertambah dan berkurang
 > Untuk nilai tunggal seperti isian input, `useState` tetap lebih sederhana.
 
 ? Kenapa `localStorage.setItem` tidak boleh di dalam reducer?
 + Reducer harus murni dan bisa dipanggil lebih dari sekali
-- localStorage terlalu lambat
+- `localStorage` hanya bisa dipakai di dalam `useState`
 - Reducer tidak bisa memakai fungsi
 > Efek ke luar ditempatkan di event atau `useEffect`.
 ```
@@ -269,11 +269,11 @@ Pertanyaan pemandu: apakah ini terjadi karena pemain **melakukan** sesuatu, atau
 ? Waktu berkurang 2 detik setiap detik setelah tombol jeda ditekan beberapa kali. Penyebabnya?
 + Interval lama tidak dibersihkan
 - State terlalu besar
-- Komputer lambat
+- Browser mempercepat interval saat tab aktif
 > Fungsi pembersih harus memanggil `clearInterval`.
 
 ? Kenapa menyimpan waktu selesai lebih baik daripada mengurangi 1 setiap detik?
-- Kodenya lebih pendek
+- Interval tidak diperlukan lagi, sehingga layar lebih jarang digambar
 + Hasilnya tetap benar walaupun browser memperlambat interval
 - React melarang mengurangi angka
 > Sisa waktu dihitung dari jam, bukan dari berapa kali interval sempat berjalan.
@@ -453,14 +453,14 @@ console.log(periksaKonten({
 ```kuis
 ? Klien ingin mengganti cerita dan kode gembok. Apa yang seharusnya berubah?
 + Hanya data konten
-- Reducer dan data
+- Reducer dan data, karena kodenya diperiksa di reducer
 - Semua komponen
 > Kalau reducer ikut berubah untuk cerita baru, berarti ada konten yang bocor ke mesin.
 
 ? Kenapa konten diperiksa oleh kode?
 - Supaya game lebih cepat
 + Supaya kesalahan penulis ketahuan sebelum dimainkan
-- Karena React mewajibkannya
+- Karena React menolak data yang bentuknya tidak dikenal
 > Kartu yang menunjuk ke nomor yang tidak ada bisa membuat game buntu di tengah sesi.
 ```
 

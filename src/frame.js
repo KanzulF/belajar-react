@@ -68,10 +68,12 @@ const bantuan = {
   tunggu,
   teks,
   catatan,
-  ada: (t) => teks().includes(t),
+  // innerText WebKit bisa melewatkan isi yang baru muncul, jadi elemen terdalam ikut diperiksa.
+  ada: (t) => teks().includes(t) || bantuan.semua('*').some((e) => !e.children.length && e.checkVisibility() && e.textContent.includes(t)),
   semua: (s) => [...akar.querySelectorAll(s)],
   // Seperti memuat ulang halaman: state hilang, localStorage tetap ada.
   async muatUlang() {
+    if (!pohon) throw new Error('Komponen belum di-export default')
     pohon.unmount()
     await pasang()
   },

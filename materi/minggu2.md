@@ -66,11 +66,11 @@ Dengan data yang sama, komponen harus menghasilkan tampilan yang sama, tanpa men
 ? Kenapa `<kartu />` tidak menampilkan komponenmu?
 + Nama komponen harus diawali huruf besar
 - Harus ditulis `<kartu></kartu>`
-- Komponen wajib di berkas terpisah
+- Komponen wajib ditulis di berkas terpisah lalu diimpor
 > Huruf kecil dibaca sebagai tag HTML, sehingga fungsimu tidak pernah dipanggil.
 
 ? Mana yang boleh ditulis di dalam `{ }` pada JSX?
-- `if (menang) { ... }`
+- `if (menang) { return 'Menang' }`
 + `menang ? 'Menang' : 'Main lagi'`
 - `const x = 1`
 > Isinya harus berupa ekspresi yang menghasilkan nilai.
@@ -186,7 +186,7 @@ export default function Aplikasi() {
 ? Komponen anak ingin menandai kartu terbuka. Apa yang benar?
 - Anak menulis `props.terbuka = true`
 + Induk mengirim fungsi, anak memanggilnya
-- Anak menyimpan ke variabel global
+- Anak menyimpan ke variabel global yang dibaca induknya
 > Data dimiliki induk, jadi induk yang mengubahnya.
 ```
 

@@ -100,13 +100,13 @@ Karena datanya datang belakangan, selalu ada saat "masih dimuat". Kalau saat itu
 ? Kenapa ada nilai `null` di state `rekor`?
 + Untuk membedakan "belum dimuat" dari "rekornya 0"
 - Supaya hemat memori
-- AsyncStorage selalu memberi `null`
+- AsyncStorage menolak angka, sehingga harus diawali `null`
 > Tanpa pembeda itu, layar menampilkan nilai yang salah sampai datanya datang.
 
 ? Properti mana yang bisa dianimasikan dengan `useNativeDriver: true`?
 - `width` dan `height`
 + `transform` dan `opacity`
-- Semua
+- Semua properti, asal nilainya angka
 > Mengubah ukuran memaksa tata letak dihitung ulang, dan itu tidak didukung native driver.
 ```
 
@@ -537,19 +537,19 @@ export const KONTEN = {
 ? Klik tidak mengubah layar. Kodenya `game.salah++; setGame(game)`. Apa perbaikannya?
 + `setGame({ ...game, salah: game.salah + 1 })`
 - `setGame(game.salah + 1)`
-- Tambahkan `key`
+- `setGame(game)` dipanggil dua kali supaya pasti terbaca
 > Object baru diperlukan supaya React melihat perubahan.
 
 ? Di mana `Date.now()` dibaca saat memulai game?
 - Di dalam reducer
 + Di fungsi event, lalu dikirim lewat aksi
-- Di berkas konten
+- Di berkas konten, supaya bisa diatur penulisnya
 > Reducer harus murni, jadi nilai dari luar masuk lewat aksi.
 
 ? Bagaimana membuat timer yang tetap benar setelah HP terkunci 5 menit?
 - Interval yang lebih cepat
 + Menyimpan waktu selesai dan menghitung dari jam
-- Menyimpan sisa detik di context
+- Menyimpan sisa detik di context supaya tidak hilang saat terkunci
 > Interval bisa diperlambat atau dihentikan, tetapi jam tetap berjalan.
 
 ? Kapan `useEffect` tidak diperlukan?
@@ -561,7 +561,7 @@ export const KONTEN = {
 ? Dua klien memesan game yang sama dengan cerita berbeda. Mana yang paling mudah dirawat?
 - Salin proyeknya dan ubah teksnya
 + Satu mesin dengan dua berkas konten
-- Satu komponen dengan banyak `if`
+- Satu komponen dengan `if` untuk setiap klien
 > Perbaikan bug di mesin langsung berlaku untuk keduanya.
 
 ? Padanan `<button onClick>` di React Native?

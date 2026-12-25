@@ -68,12 +68,12 @@ Fungsi berawalan `use` adalah hook. Panggil hanya di tingkat teratas komponen: t
 ```kuis
 ? Kenapa `let skor = 0` di dalam komponen tidak cukup?
 + Mengubahnya tidak menggambar ulang layar, dan nilainya kembali ke 0
-- `let` tidak boleh dipakai di React
+- `let` tidak boleh dipakai di dalam komponen, hanya `const` yang boleh
 - Angka harus disimpan sebagai teks
 > State bertahan di antara gambar ulang dan memicu gambar ulang saat diubah.
 
 ? Apa yang salah dari `onClick={buka()}`?
-- Tidak ada
+- Tidak ada, `buka` tetap dipanggil setiap kali tombolnya diklik
 + `buka` dipanggil saat komponen digambar, bukan saat diklik
 - Harus `onclick`
 > `onClick` membutuhkan fungsi, sedangkan `buka()` memberikan hasil pemanggilannya.
@@ -185,12 +185,12 @@ export default function Gembok() {
 ```kuis
 ? Kenapa kode gembok disimpan sebagai teks?
 + Angka nol di depan akan hilang kalau disimpan sebagai angka
-- Input hanya menerima teks pendek
+- React tidak bisa menyimpan angka yang berasal dari input
 - Supaya lebih cepat
 > `Number('0815')` menjadi 815, sehingga kode berawalan nol tidak pernah cocok.
 
 ? Input diberi `value={kode}` tanpa `onChange`. Apa yang terjadi?
-- Bisa diketik seperti biasa
+- Bisa diketik seperti biasa, tetapi state-nya tidak ikut berubah
 + Tidak bisa diketik, karena nilainya selalu mengikuti state
 - Halaman error
 > State tidak pernah berubah, jadi input selalu menampilkan nilai yang sama.
@@ -344,7 +344,7 @@ export default function Tim() {
 
 ```kuis
 ? `terbuka.push(27); setTerbuka(terbuka)`. Kenapa layar tidak berubah?
-- `push` tidak ada di React
+- `push` baru berjalan setelah komponen selesai digambar, jadi terlambat
 + Array-nya masih object yang sama, jadi React menganggap tidak ada perubahan
 - Nomor harus berupa teks
 > Pakai `setTerbuka([...terbuka, 27])` supaya array-nya baru.
@@ -499,7 +499,7 @@ Kalau pemain pindah dari kartu 27 ke kartu 40 dan komponen `Gembok` yang sama di
 ? Isian gembok masih berisi kode lama saat kartu berganti. Apa solusi paling sederhana?
 + Beri `key={kartu.nomor}` pada komponen gembok
 - Muat ulang halaman
-- Simpan isian di localStorage
+- Simpan isian di localStorage lalu hapus saat berganti
 > `key` yang berubah membuat React membuang komponen lama beserta state-nya.
 ```
 

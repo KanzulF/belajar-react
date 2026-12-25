@@ -120,7 +120,7 @@ ${blok.kunci ? '<details class="kunci"><summary>Kunci jawaban</summary><pre tabi
       if (p.jenis === 'siap') return
       if (p.jenis === 'hasil') {
         nilai.replaceChildren(...p.isi.map((h) => el(`<li class="${h.lolos ? 'lolos' : 'gagal'}"><b>${h.lolos ? 'Benar' : 'Belum'}</b> ${aman(h.nama)}</li>`)))
-        if (p.isi.length && p.isi.every((h) => h.lolos)) {
+        if (p.isi.every((h) => h.lolos) && tampilan.state.doc.toString() !== blok.kunci) {
           ubah((s) => (s.benar[id] = true))
           tandai()
         }
@@ -185,8 +185,9 @@ ${blok.kunci ? '<details class="kunci"><summary>Kunci jawaban</summary><pre tabi
 function kuis(teks, id) {
   const kotak = el('<section class="kuis" aria-label="Kuis"><h2>Cek pemahaman</h2></section>')
   bacaKuis(teks).forEach((q, i) => {
-    const soal = el(`<fieldset><legend>${marked.parseInline(q.tanya)}</legend>${q.opsi
-      .map((o, j) => `<label><input type="radio" name="${id}-${i}" value="${j}"> <span>${marked.parseInline(o.teks)}</span></label>`)
+    const urutan = q.opsi.map((o, j) => ({ o, j, acak: Math.random() })).sort((a, b) => a.acak - b.acak)
+    const soal = el(`<fieldset><legend>${marked.parseInline(q.tanya)}</legend>${urutan
+      .map(({ o, j }) => `<label><input type="radio" name="${id}-${i}" value="${j}"> <span>${marked.parseInline(o.teks)}</span></label>`)
       .join('')}<p class="umpan" aria-live="polite"></p></fieldset>`)
     soal.onchange = (e) => {
       const benar = q.opsi[e.target.value].benar

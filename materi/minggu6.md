@@ -89,7 +89,7 @@ Alternatif lain adalah Vercel: hubungkan repo GitHub, dan setiap push langsung d
 ? Di mana kode gembok dan cerita sebaiknya ditulis?
 - `App.jsx`
 + `src/konten/`
-- `index.html`
+- `src/komponen/Kartu.jsx`
 > Konten yang terpisah bisa diganti untuk klien lain tanpa menyentuh komponen.
 
 ? Folder mana yang dipasang ke hosting?
@@ -154,27 +154,27 @@ Data dari jaringan selalu punya tiga keadaan: **memuat**, **gagal**, dan **siap*
 import { useEffect, useState } from 'react'
 
 function useKonten(url) {
-  const [hasil, setHasil] = useState({ status: 'memuat' })
+  const [hasil, setHasil] = useState(null)
 
   useEffect(() => {
     let batal = false
-    setHasil({ status: 'memuat' })
 
     async function muat() {
       try {
         const jawaban = await fetch(url)
         if (!jawaban.ok) throw new Error(`Status ${jawaban.status}`)
         const konten = await jawaban.json()
-        if (!batal) setHasil({ status: 'siap', konten })
+        if (!batal) setHasil({ url, status: 'siap', konten })
       } catch (e) {
-        if (!batal) setHasil({ status: 'gagal', pesan: e.message })
+        if (!batal) setHasil({ url, status: 'gagal', pesan: e.message })
       }
     }
     muat()
     return () => { batal = true }
   }, [url])
 
-  return hasil
+  // Hasil milik alamat lain berarti yang baru belum datang.
+  return hasil?.url === url ? hasil : { status: 'memuat' }
 }
 
 export default function Pilih() {
@@ -201,6 +201,10 @@ export default function Pilih() {
 }
 ```
 
+## Status memuat dihitung, bukan disimpan
+
+Hasil disimpan bersama alamatnya. Kalau alamatnya sudah berganti, hasil lama tidak cocok lagi, jadi statusnya pasti "memuat". Cara ini menghindari `setHasil({ status: 'memuat' })` di awal effect, yang membuat layar digambar dua kali dan ditolak aturan lint resmi React.
+
 ## Kenapa ada variabel `batal`
 
 Pemain menekan "Toko jam", lalu cepat menekan "Email palsu". Dua permintaan berjalan, dan jawabannya bisa datang **terbalik**. Tanpa `batal`, jawaban lama yang terlambat menimpa yang baru. Fungsi pembersih menandai permintaan lama supaya hasilnya diabaikan.
@@ -213,13 +217,13 @@ Di proyek Vite, letakkan berkasnya di `public/konten/toko-jam.json`. Untuk aplik
 
 ```kuis
 ? Server menjawab 404. Apa yang dilakukan `fetch`?
-- Melempar error
+- Melempar error yang bisa ditangkap dengan `catch`
 + Memberi jawaban dengan `ok` bernilai `false`
 - Mencoba lagi
 > Karena itu `if (!jawaban.ok) throw ...` harus ditulis sendiri.
 
 ? Apa gunanya `return () => { batal = true }`?
-- Menghentikan server
+- Menghentikan server supaya tidak mengirim jawaban
 + Mengabaikan jawaban lama yang datang terlambat
 - Mengosongkan layar
 > Tanpa itu, konten yang tampil bisa berbeda dari pilihan terakhir pemain.
@@ -272,7 +276,6 @@ export default function Pembuka() {
 
   useEffect(() => {
     let batal = false
-    setHasil({ status: 'memuat' })
 
     async function muat() {
       try {
@@ -288,12 +291,17 @@ export default function Pembuka() {
     return () => { batal = true }
   }, [percobaan])
 
+  function cobaLagi() {
+    setHasil({ status: 'memuat' })
+    setPercobaan((n) => n + 1)
+  }
+
   if (hasil.status === 'memuat') return <p role="status">Memuat game...</p>
   if (hasil.status === 'gagal')
     return (
       <>
         <p role="alert">Game tidak bisa dimuat</p>
-        <button onClick={() => setPercobaan((n) => n + 1)}>Coba lagi</button>
+        <button onClick={cobaLagi}>Coba lagi</button>
       </>
     )
   return (
@@ -305,7 +313,7 @@ export default function Pembuka() {
 }
 ```
 
-`percobaan` tidak pernah ditampilkan. Tugasnya hanya menjadi ketergantungan yang berubah, supaya effect berjalan lagi.
+`percobaan` tidak pernah ditampilkan. Tugasnya hanya menjadi ketergantungan yang berubah, supaya effect berjalan lagi. Status memuat diatur di `cobaLagi` karena penyebabnya adalah klik pemain.
 
 **Referensi:** [Mengambil data di effect](https://react.dev/learn/synchronizing-with-effects#fetching-data), [Async/await](https://javascript.info/async-await).
 
