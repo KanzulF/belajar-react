@@ -243,7 +243,7 @@ export default function Pembuka() {
 const asli = window.fetch
 const jawab = (ok, isi) => async () => { await tunggu(150); return { ok, status: ok ? 200 : 500, json: async () => isi } }
 const kontenUji = { judul: 'Konten uji', kartu: [{ nomor: 1 }, { nomor: 2 }] }
-await tunggu(400)
+for (let i = 0; i < 80 && !semua('h1').length; i++) await tunggu(100) // jaringan bisa lambat
 cek('Konten asli tampil', semua('h1')[0]?.textContent === 'Rahasia Toko Jam' && ada('3 kartu'))
 window.fetch = jawab(false, {})
 await muatUlang()
