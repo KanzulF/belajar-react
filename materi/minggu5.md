@@ -1,5 +1,5 @@
 @@ minggu Game yang tahan dipakai
-Menyimpan kemajuan, mendukung dua bahasa, dan menemukan kesalahan sebelum pemain menemukannya.
+Menyimpan kemajuan, dua bahasa, suara, gambar, dan mencari kesalahan. Ini minggu terpanjang: kalau waktunya kurang, geser tugas 5 ke awal minggu 6.
 
 @@ custom-hook-dan-simpan
 # Custom hook dan menyimpan kemajuan
@@ -149,9 +149,9 @@ export default function Game() {
 }
 ```
 
-`aksi` adalah fungsi baru di setiap gambar ulang, jadi pendengarnya dipasang ulang. Itu tidak masalah di sini karena pembersihannya benar.
+`aksi` adalah fungsi baru di setiap gambar ulang, jadi pendengarnya dipasang ulang. Itu tidak masalah di sini karena pembersihannya benar. Kalau pemasangan ulangnya mahal, misalnya koneksi ke server, React menyediakan `useEffectEvent` supaya effect tidak bergantung pada fungsi itu.
 
-**Referensi:** [Custom hook](https://react.dev/learn/reusing-logic-with-custom-hooks), [localStorage di MDN](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage).
+**Referensi:** [Custom hook](https://react.dev/learn/reusing-logic-with-custom-hooks), [useEffectEvent](https://react.dev/reference/react/useEffectEvent), [localStorage di MDN](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage).
 
 @@ context-dua-bahasa
 # Context: game dua bahasa
@@ -309,7 +309,353 @@ export default function Game() {
 }
 ```
 
-**Referensi:** [Mengoper data dengan context](https://react.dev/learn/passing-data-deeply-with-context).
+**Referensi:** [Mengoper data dengan context](https://react.dev/learn/passing-data-deeply-with-context), [Reducer dan context digabung](https://react.dev/learn/scaling-up-with-reducer-and-context) (pola di latihan ini).
+
+@@ ref-dan-suara
+# Ref: fokus dan suara
+
+**Tujuan:** memutar bunyi gembok dan memindahkan fokus tanpa mengganggu state.
+
+`useRef` menyimpan nilai yang bertahan di antara gambar ulang, tetapi mengubahnya **tidak** menggambar ulang layar. Isinya ada di `.current`.
+
+| Perbedaan | `useState` | `useRef` |
+|---|---|---|
+| Mengubahnya menggambar ulang | Ya | Tidak |
+| Dipakai untuk | Hal yang terlihat pemain | Elemen, suara, id timer |
+| Dibaca saat menggambar | Ya | Jangan, hanya di event atau effect |
+
+## Memindahkan fokus
+
+Setelah kode salah, pemain ingin langsung mengetik lagi. Pasang ref ke elemen, lalu panggil `focus()`.
+
+```jsx contoh
+import { useRef, useState } from 'react'
+
+export default function Gembok() {
+  const [kode, setKode] = useState('')
+  const [pesan, setPesan] = useState('')
+  const input = useRef(null)
+
+  function kirim(e) {
+    e.preventDefault()
+    if (kode === '0815') return setPesan('Terbuka!')
+    setPesan('Salah. Coba lagi.')
+    setKode('')
+    input.current.focus()
+  }
+
+  return (
+    <form className="baris" onSubmit={kirim}>
+      <label>Kode <input ref={input} value={kode} onChange={(e) => setKode(e.target.value)} /></label>
+      <button>Buka</button>
+      <p role="status">{pesan}</p>
+    </form>
+  )
+}
+```
+
+React mengisi `input.current` setelah elemennya muncul di layar. Sebelum itu nilainya `null`.
+
+## Memutar suara
+
+```jsx contoh
+import { useRef, useState } from 'react'
+
+export default function Suara() {
+  const [nyala, setNyala] = useState(true)
+  const bunyi = useRef(null)
+
+  function putar() {
+    if (!nyala) return
+    bunyi.current ??= new Audio('/suara/klik.wav') // dibuat sekali, saat pertama dipakai
+    bunyi.current.currentTime = 0
+    bunyi.current.play().catch(() => {}) // browser boleh menolak; game tetap jalan
+  }
+
+  return (
+    <div className="baris">
+      <button onClick={putar}>Buka gembok</button>
+      <button aria-pressed={nyala} onClick={() => setNyala(!nyala)}>
+        Suara: {nyala ? 'nyala' : 'mati'}
+      </button>
+    </div>
+  )
+}
+```
+
+- **Browser menolak suara sebelum pemain menyentuh halaman.** Putar bunyi dari klik, bukan saat halaman dibuka.
+- **`play()` mengembalikan promise** yang gagal kalau ditolak. Di sini `catch` kosong memang disengaja: suara hanya pelengkap.
+- **`currentTime = 0`** membuat bunyi bisa diulang cepat.
+- **Selalu sediakan tombol mati**, dan jangan jadikan suara satu-satunya petunjuk.
+
+Di proyek Vite, letakkan berkasnya di `public/suara/klik.wav`.
+
+```kuis
+? Apa yang terjadi di layar setelah `hitung.current = 5`?
+- Layar menampilkan 5
++ Tidak ada, karena mengubah ref tidak menggambar ulang
+- Error
+> Kalau nilainya perlu terlihat, pakai state.
+
+? Kenapa bunyi yang diputar saat halaman baru dibuka sering tidak terdengar?
++ Browser menolaknya sebelum pemain berinteraksi
+- Berkas suara terlalu besar
+- `useRef` belum siap
+> Kebijakan autoplay mencegah halaman berbunyi tanpa diminta.
+```
+
+## Latihan
+
+Lengkapi gembok ini. Kode salah: input dikosongkan, fokus kembali ke input, dan bunyi `/suara/klik.wav` diputar. Tombol "Suara: nyala" berganti menjadi "Suara: mati", dan saat mati tidak ada bunyi. Kode benar (`2468`) menampilkan "Terbuka".
+
+```jsx latihan
+import { useRef, useState } from 'react'
+
+export default function Gembok() {
+  const [kode, setKode] = useState('')
+
+  return (
+    <form onSubmit={(e) => e.preventDefault()}>
+      <label>Kode <input value={kode} onChange={(e) => setKode(e.target.value)} /></label>{' '}
+      <button>Buka</button>
+    </form>
+  )
+}
+```
+
+```cek
+let bunyi = 0
+HTMLMediaElement.prototype.play = async function () { bunyi++ }
+await isi('1111'); await klik('Buka')
+cek('Input kosong setelah salah', semua('input')[0].value === '')
+cek('Fokus kembali ke input', document.activeElement === semua('input')[0])
+cek('Bunyi diputar sekali', bunyi === 1)
+await klik('Suara: nyala')
+cek('Tombol berganti menjadi mati', ada('Suara: mati'))
+cek('Mengganti suara tidak mengirim kode', bunyi === 1)
+await isi('1111'); await klik('Buka')
+cek('Tidak ada bunyi saat mati', bunyi === 1)
+await isi('2468'); await klik('Buka')
+cek('Kode benar membuka', ada('Terbuka'))
+```
+
+```jsx kunci
+import { useRef, useState } from 'react'
+
+export default function Gembok() {
+  const [kode, setKode] = useState('')
+  const [nyala, setNyala] = useState(true)
+  const [terbuka, setTerbuka] = useState(false)
+  const input = useRef(null)
+  const bunyi = useRef(null)
+
+  function kirim(e) {
+    e.preventDefault()
+    if (kode === '2468') return setTerbuka(true)
+    setKode('')
+    input.current.focus()
+    if (!nyala) return
+    bunyi.current ??= new Audio('/suara/klik.wav')
+    bunyi.current.currentTime = 0
+    bunyi.current.play().catch(() => {})
+  }
+
+  if (terbuka) return <p className="ok">Terbuka</p>
+  return (
+    <form onSubmit={kirim}>
+      <label>Kode <input ref={input} value={kode} onChange={(e) => setKode(e.target.value)} /></label>{' '}
+      <button>Buka</button>{' '}
+      <button type="button" aria-pressed={nyala} onClick={() => setNyala(!nyala)}>
+        {`Suara: ${nyala ? 'nyala' : 'mati'}`}
+      </button>
+    </form>
+  )
+}
+```
+
+`type="button"` penting. Tanpa itu, tombol di dalam form dianggap tombol kirim, dan mengganti suara akan dihitung sebagai jawaban salah.
+
+**Referensi:** [Menyimpan nilai dengan ref](https://react.dev/learn/referencing-values-with-refs), [Mengakses DOM dengan ref](https://react.dev/learn/manipulating-the-dom-with-refs), [Audio di MDN](https://developer.mozilla.org/en-US/docs/Web/API/HTMLAudioElement).
+
+@@ gambar-dan-gerak
+# Gambar ruangan dan kartu yang berbalik
+
+**Tujuan:** menaruh nomor kartu di atas gambar ruangan dan membalik kartu dengan animasi.
+
+## Nomor di atas gambar
+
+Di game kartu, pemain melihat gambar ruangan dan mengambil nomor yang ada di benda-bendanya. Simpan posisinya dalam **persen**, supaya tetap pas di HP dan layar besar.
+
+```jsx contoh
+import { useState } from 'react'
+
+const RUANG = {
+  gambar: '/gambar/ruang-depan.svg',
+  alt: 'Ruang toko: jam dinding di kiri atas, meja berlaci di tengah, peti besi di kanan.',
+  titik: [
+    { nomor: 12, nama: 'jam dinding', x: 18, y: 25 },
+    { nomor: 27, nama: 'laci meja', x: 50, y: 66 },
+    { nomor: 40, nama: 'peti besi', x: 84, y: 74 },
+  ],
+}
+
+export default function Ruang() {
+  const [diambil, setDiambil] = useState([])
+  return (
+    <>
+      <div style={{ position: 'relative', maxWidth: 600 }}>
+        <img src={RUANG.gambar} alt={RUANG.alt} width={600} height={360}
+          style={{ display: 'block', width: '100%', height: 'auto' }} />
+        {RUANG.titik.map((t) => (
+          <button
+            key={t.nomor}
+            aria-label={`Ambil kartu ${t.nomor}, ${t.nama}`}
+            disabled={diambil.includes(t.nomor)}
+            onClick={() => setDiambil([...diambil, t.nomor])}
+            style={{ position: 'absolute', left: `${t.x}%`, top: `${t.y}%`, transform: 'translate(-50%, -50%)' }}
+          >
+            {t.nomor}
+          </button>
+        ))}
+      </div>
+      <p role="status">Diambil: {diambil.join(', ') || 'belum ada'}</p>
+    </>
+  )
+}
+```
+
+- **Pembungkusnya `position: relative`**, sehingga persen dihitung dari gambar, bukan dari halaman.
+- **`translate(-50%, -50%)`** membuat titik tengah tombol tepat di posisinya.
+- **`width` dan `height` pada `img`** memesan tempat sejak awal, sehingga layar tidak melompat saat gambar selesai dimuat.
+- **`alt` menyebut yang dibutuhkan untuk bermain**, tetapi tidak membocorkan jawaban. Jam yang menjadi petunjuk kode cukup disebut "jam dinding". Bacaan jarumnya diberikan di kartunya.
+
+## Membalik kartu
+
+Triknya: dua sisi ditumpuk, sisi belakang sudah diputar 180 derajat, dan sisi yang membelakangi pemain disembunyikan.
+
+```jsx contoh
+import { useState } from 'react'
+
+const gaya = `
+.balik { perspective: 800px; padding: 0; background: none; }
+.balik .dalam { display: block; position: relative; width: 150px; height: 190px;
+  transform-style: preserve-3d; transition: transform .5s; }
+.balik[aria-pressed="true"] .dalam { transform: rotateY(180deg); }
+.balik .sisi { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 14px;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.balik .depan { background: #0f4a5c; color: #fff; font-size: 32px; }
+.balik .belakang { background: #f2b632; color: #14323b; transform: rotateY(180deg); }
+@media (prefers-reduced-motion: reduce) { .balik .dalam { transition: none; } }
+`
+
+export default function Kartu() {
+  const [terbuka, setTerbuka] = useState(false)
+  return (
+    <>
+      <style>{gaya}</style>
+      <button className="balik" aria-pressed={terbuka} aria-label={terbuka ? 'Kartu 31, Surat lama' : 'Buka kartu 31'}
+        onClick={() => setTerbuka(!terbuka)}>
+        <span className="dalam">
+          <span className="sisi depan">31</span>
+          <span className="sisi belakang">{terbuka && 'Surat lama'}</span>
+        </span>
+      </button>
+    </>
+  )
+}
+```
+
+- React hanya mengganti `aria-pressed`. CSS yang mengerjakan geraknya.
+- `{terbuka && ...}` mencegah pembaca layar membacakan isi kartu sebelum dibuka. Ini bukan pengaman: isinya tetap ada di kode.
+- **`prefers-reduced-motion`** menghormati pemain yang mual melihat gerakan. Kartunya tetap terbuka, hanya tanpa animasi.
+- Aturan game tidak boleh menunggu animasi. State berubah saat itu juga, dan gerakan hanya hiasan.
+
+```kuis
+? Kenapa posisi nomor memakai persen, bukan piksel?
++ Posisinya tetap pas saat ukuran gambar berubah
+- Persen lebih cepat digambar
+- Piksel tidak bisa dipakai di React
+> Gambar di HP lebih kecil. Posisi piksel akan meleset dari bendanya.
+
+? Apa yang dilakukan `prefers-reduced-motion: reduce`?
+- Mematikan semua gambar
++ Menerapkan gaya khusus untuk pemain yang meminta gerakan dikurangi
+- Memperlambat animasi di HP lama
+> Pengaturannya berasal dari sistem operasi pemain.
+```
+
+## Latihan
+
+Tampilkan gambar dengan `alt` yang jelas dan satu tombol "Ambil 12" serta "Ambil 40" di posisinya masing-masing. Setelah diambil, tombolnya hilang dari gambar dan judul kartunya muncul di bawah dalam elemen ber-class `kartu`.
+
+```jsx latihan
+import { useState } from 'react'
+
+const TITIK = [
+  { nomor: 12, judul: 'Jam dinding', x: 18, y: 25 },
+  { nomor: 40, judul: 'Peti besi', x: 84, y: 74 },
+]
+
+export default function Ruang() {
+  return <img src="/gambar/ruang-depan.svg" width={600} height={360} style={{ width: '100%', height: 'auto' }} />
+}
+```
+
+```cek
+await tunggu(150)
+const gambar = semua('img')[0]
+const tepat = (label, x, y) => {
+  const t = semua('button').find((b) => b.textContent === label)?.getBoundingClientRect()
+  const g = gambar.getBoundingClientRect()
+  return t && Math.abs((t.left + t.width / 2 - g.left) / g.width * 100 - x) < 2 && Math.abs((t.top + t.height / 2 - g.top) / g.height * 100 - y) < 2
+}
+cek('Gambar punya alt yang menjelaskan', gambar?.alt.length > 10)
+cek('Tombol 12 tepat di jam', tepat('Ambil 12', 18, 25))
+cek('Tombol 40 tepat di peti', tepat('Ambil 40', 84, 74))
+cek('Judul belum bocor', !ada('Jam dinding'))
+await klik('Ambil 12')
+cek('Kartu muncul di bawah', semua('.kartu').length === 1 && ada('Jam dinding'))
+cek('Tombolnya hilang dari gambar', !ada('Ambil 12') && ada('Ambil 40'))
+```
+
+```jsx kunci
+import { useState } from 'react'
+
+const TITIK = [
+  { nomor: 12, judul: 'Jam dinding', x: 18, y: 25 },
+  { nomor: 40, judul: 'Peti besi', x: 84, y: 74 },
+]
+
+export default function Ruang() {
+  const [diambil, setDiambil] = useState([])
+  return (
+    <>
+      <div style={{ position: 'relative' }}>
+        <img src="/gambar/ruang-depan.svg" alt="Ruang toko dengan jam di dinding kiri dan peti di kanan"
+          width={600} height={360} style={{ display: 'block', width: '100%', height: 'auto' }} />
+        {TITIK.filter((t) => !diambil.includes(t.nomor)).map((t) => (
+          <button key={t.nomor} onClick={() => setDiambil([...diambil, t.nomor])}
+            style={{ position: 'absolute', left: `${t.x}%`, top: `${t.y}%`, transform: 'translate(-50%, -50%)', whiteSpace: 'nowrap' }}>
+            {`Ambil ${t.nomor}`}
+          </button>
+        ))}
+      </div>
+      <div className="meja">
+        {diambil.map((n) => (
+          <div className="kartu" key={n}>
+            <div className="nomor">{n}</div>
+            {TITIK.find((t) => t.nomor === n).judul}
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+```
+
+`display: block` pada gambar menghilangkan celah kecil di bawahnya. Tanpa itu, tinggi pembungkus sedikit lebih besar dari gambar dan posisi persennya bergeser.
+
+**Referensi:** [backface-visibility](https://developer.mozilla.org/en-US/docs/Web/CSS/backface-visibility), [prefers-reduced-motion](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion), [Tutorial game memori dengan animasi balik](https://dev.to/shaishav_patel_271fdcd61a/building-a-memory-card-game-in-react-flip-animation-match-detection-and-timer-4ph0).
 
 @@ mencari-kesalahan
 # Mencari kesalahan dan aksesibilitas
@@ -342,7 +688,7 @@ export default function Game() {
 - **Jangan hanya mengandalkan warna.** Tulis "Benar" atau "Salah" di samping hijau dan merah.
 - **Beri `alt`** pada gambar berisi petunjuk. Puzzle gambar yang tidak dijelaskan tidak bisa dimainkan semua orang.
 - **Umumkan perubahan** dengan `role="status"`.
-- **Ukuran sentuh** minimal sekitar 44 piksel.
+- **Ukuran sentuh** sekitar 44 piksel. Batas minimal WCAG tingkat AA adalah 24 piksel.
 
 ```kuis
 ? Layar menampilkan "Objects are not valid as a React child". Apa penyebab yang paling mungkin?
@@ -433,7 +779,7 @@ export default function Game() {
 
 Ada bug kelima yang tidak disebutkan: kartu yang sudah terbuka masih menambah skor. Pemeriksaan terakhir menangkapnya. `setSkor((s) => s + 10)` dua kali juga jawaban yang benar untuk bug ketiga.
 
-**Referensi:** [React Developer Tools](https://react.dev/learn/react-developer-tools), [Antrean pembaruan state](https://react.dev/learn/queueing-a-series-of-state-updates).
+**Referensi:** [React Developer Tools](https://react.dev/learn/react-developer-tools), [Ukuran sentuh di WCAG](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), [Pesan status di WCAG](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html), [Antrean pembaruan state](https://react.dev/learn/queueing-a-series-of-state-updates).
 
 @@ tugas-5
 # Tugas 5: memori kartu yang bisa dilanjutkan

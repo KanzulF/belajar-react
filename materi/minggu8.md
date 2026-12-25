@@ -374,7 +374,7 @@ export default function Game() {
   return (
     <View style={gaya.layar}>
       <Timer selesai={s.selesai} saatHabis={() => kirim({ type: 'habis' })} />
-      <Text role="status" style={gaya.teks}>{s.pesan}</Text>
+      <Text aria-live="polite" style={gaya.teks}>{s.pesan}</Text>
       {s.fase === 'kode' ? (
         <>
           <Text style={gaya.kode}>{s.isian.padEnd(4, '_').split('').join(' ')}</Text>
@@ -407,7 +407,9 @@ const gaya = StyleSheet.create({
 
 ## Pindahkan ke perangkat
 
-- [ ] Buat proyek Expo dan pasang AsyncStorage.
+- [ ] Buat proyek dengan `npx create-expo-app@latest brankas --template blank`.
+- [ ] Pasang penyimpanan dengan `npx expo install @react-native-async-storage/async-storage`.
+- [ ] Ganti isi `App.js` dengan kodemu, lalu jalankan `npx expo start`.
 - [ ] Mainkan di HP atau tablet sungguhan, bukan hanya di browser.
 - [ ] Coba saat layar diputar dan saat aplikasi ditinggal sebentar.
 - [ ] Buat berkas APK dengan [EAS Build](https://docs.expo.dev/build/introduction/) kalau ingin memasangnya di tablet lain.
@@ -438,6 +440,8 @@ Jawab dulu di kertas:
 4. Apa yang ditanyakan di refleksi?
 
 > Puzzle yang baik menguji hal yang ingin diajarkan. Kalau kodenya bisa ditebak tanpa memahami materinya, puzzle itu hanya hiasan.
+
+Bacaan pendukung: [Room2Educ8](https://www.mdpi.com/2227-7102/12/11/768), kerangka merancang escape room pendidikan dari tujuan belajar sampai refleksi, dan [Merancang puzzle dari tujuan belajar](https://pmc.ncbi.nlm.nih.gov/articles/PMC10664428). Keduanya berbahasa Inggris.
 
 ## Bagian 2: konten yang bisa dimenangkan
 
@@ -579,6 +583,7 @@ const [nilai, setNilai] = useState(awal)          // nilai yang berubah
 setNilai((lama) => lama + 1)                      // berdasarkan nilai lama
 const [game, kirim] = useReducer(reducer, AWAL)   // banyak aturan
 useEffect(() => { mulai(); return berhenti }, []) // hubungan ke luar React
+const kotak = useRef(null)                        // elemen atau nilai tanpa gambar ulang
 const nilai = useContext(NamaContext)             // nilai bersama
 
 [...daftar, baru]                                 // tambah
@@ -601,6 +606,7 @@ daftar.map((x) => x.id === id ? { ...x, a: 1 } : x) // ubah
 
 - [W3Schools React](https://www.w3schools.com/react/): penjelasan pendek dengan contoh yang bisa dicoba.
 - [freeCodeCamp: memory card game](https://www.freecodecamp.org/news/how-to-build-a-memory-card-game-using-react/): pembanding untuk tugas 5.
+- [DEV: game memori dengan animasi balik dan timer](https://dev.to/shaishav_patel_271fdcd61a/building-a-memory-card-game-in-react-flip-animation-match-detection-and-timer-4ph0): menggabungkan tugas 5 dengan materi gerak.
 - [The Odin Project: memory card](https://www.theodinproject.com/lessons/react-new-memory-card): proyek dengan contoh solusi siswa lain.
 - [Full Stack Open](https://fullstackopen.com/en/): kursus gratis yang lebih dalam, termasuk server.
 - [Dicoding: Belajar Membuat Aplikasi Web dengan React](https://www.dicoding.com/academies/403): kelas berbahasa Indonesia. Periksa harga dan syaratnya di sana.

@@ -2,6 +2,7 @@ import { basicSetup, EditorView } from 'codemirror'
 import { keymap } from '@codemirror/view'
 import { indentWithTab } from '@codemirror/commands'
 import { javascript } from '@codemirror/lang-javascript'
+import { defaultHighlightStyle, HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { marked } from 'marked'
 import { ambilBlok, bacaCentang, bacaKuis, bacaMateri, KUNCI } from './materi.js'
 import { jalankan } from './runner.js'
@@ -91,16 +92,19 @@ function gambarMenu(aktif) {
     .join('')
 }
 
-function editor(blok) {
+// Oranye bawaan CodeMirror (#e40) kurang kontras untuk teks kecil.
+const warnaKode = HighlightStyle.define(defaultHighlightStyle.specs.map((s) => (s.color === '#e40' ? { ...s, color: '#a83200' } : s)))
+
+function editor(blok, nama) {
   const { id } = blok
   const latihan = blok.jenis === 'latihan'
-  const kotak = el(`<section class="editor" aria-label="${latihan ? 'Latihan' : 'Contoh kode'}">
-<div class="alat"><strong>${latihan ? 'Latihan' : 'Contoh'}</strong><span class="status"></span>
+  const kotak = el(`<section class="editor" aria-label="${nama}">
+<div class="alat"><strong>${nama}</strong><span class="status"></span>
 <button class="jalan">Jalankan</button>${latihan ? '<button class="cek">Cek jawaban</button>' : ''}<button class="ulang">Kembalikan kode awal</button></div>
 <div class="belah"><div class="kode"></div><div class="hasil"><p class="kosong">Tekan Jalankan untuk melihat hasilnya.</p></div></div>
 <ul class="nilai" aria-live="polite"></ul>
-<div class="konsol" hidden><strong>Console</strong><pre aria-live="polite"></pre></div>
-${blok.kunci ? '<details class="kunci"><summary>Kunci jawaban</summary><pre><code></code></pre><button class="muat">Muat kunci ke editor</button></details>' : ''}</section>`)
+<div class="konsol" hidden><strong>Console</strong><pre tabindex="0" aria-live="polite"></pre></div>
+${blok.kunci ? '<details class="kunci"><summary>Kunci jawaban</summary><pre tabindex="0"><code></code></pre><button class="muat">Muat kunci ke editor</button></details>' : ''}</section>`)
   const status = $('.status', kotak)
   const nilai = $('.nilai', kotak)
   const konsol = $('.konsol', kotak)
@@ -138,6 +142,7 @@ ${blok.kunci ? '<details class="kunci"><summary>Kunci jawaban</summary><pre><cod
     extensions: [
       keymap.of([{ key: 'Mod-Enter', run: () => (lari(), true) }, indentWithTab]),
       basicSetup,
+      syntaxHighlighting(warnaKode),
       javascript({ jsx: true }),
       EditorView.contentAttributes.of({ 'aria-label': 'Editor kode' }),
       EditorView.updateListener.of((u) => {
@@ -178,7 +183,7 @@ ${blok.kunci ? '<details class="kunci"><summary>Kunci jawaban</summary><pre><cod
 }
 
 function kuis(teks, id) {
-  const kotak = el('<section class="kuis" aria-label="Kuis"><h3>Cek pemahaman</h3></section>')
+  const kotak = el('<section class="kuis" aria-label="Kuis"><h2>Cek pemahaman</h2></section>')
   bacaKuis(teks).forEach((q, i) => {
     const soal = el(`<fieldset><legend>${marked.parseInline(q.tanya)}</legend>${q.opsi
       .map((o, j) => `<label><input type="radio" name="${id}-${i}" value="${j}"> <span>${marked.parseInline(o.teks)}</span></label>`)
@@ -198,14 +203,16 @@ function gambarMd(md, slug) {
   const tokens = marked.lexer(md)
   ambilBlok(tokens, slug)
   const wadah = document.createDocumentFragment()
+  let nomorContoh = 0
   for (const t of tokens) {
     if (t.lewati) continue
     if (t.blok) {
-      wadah.append(t.blok.jenis === 'kuis' ? kuis(t.blok.kode, t.blok.id) : editor(t.blok))
+      wadah.append(t.blok.jenis === 'kuis' ? kuis(t.blok.kode, t.blok.id) : editor(t.blok, t.blok.jenis === 'latihan' ? 'Latihan' : `Contoh ${++nomorContoh}`))
       continue
     }
     const sementara = document.createElement('template')
     sementara.innerHTML = marked.parser([t])
+    sementara.content.querySelectorAll('pre').forEach((e) => (e.tabIndex = 0)) // bisa digulir dengan keyboard
     wadah.append(sementara.content)
   }
   const centang = bacaCentang(md)
@@ -220,8 +227,8 @@ function gambarMd(md, slug) {
     a.target = '_blank'
     a.rel = 'noopener'
   })
-  wadah.querySelectorAll('table').forEach((t) => {
-    const gulir = el('<div class="tabel" tabindex="0" role="region" aria-label="Tabel"></div>')
+  wadah.querySelectorAll('table').forEach((t, i) => {
+    const gulir = el(`<div class="tabel" tabindex="0" role="region" aria-label="Tabel ${i + 1}"></div>`)
     t.replaceWith(gulir)
     gulir.append(t)
   })

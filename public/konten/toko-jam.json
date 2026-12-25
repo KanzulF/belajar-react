@@ -1,0 +1,17 @@
+{
+  "judul": "Rahasia Toko Jam",
+  "kartu": [
+    {
+      "nomor": 1,
+      "judul": "Ruang depan"
+    },
+    {
+      "nomor": 12,
+      "judul": "Jam dinding"
+    },
+    {
+      "nomor": 27,
+      "judul": "Laci"
+    }
+  ]
+}

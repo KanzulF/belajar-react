@@ -56,14 +56,20 @@ const gaya = StyleSheet.create({
 Dokumentasi React Native menyarankan memulai dengan **Expo**:
 
 ```bash
-npx create-expo-app@latest brankas
+npx create-expo-app@latest brankas --template blank
 cd brankas
 npx expo start
 ```
 
-Pasang aplikasi Expo Go di HP, lalu pindai kode QR di terminal. HP dan laptop harus di jaringan yang sama. Kalau Expo Go di HP-mu tidak mendukung versi SDK proyek, ikuti pilihan lain di [panduan penyiapan](https://docs.expo.dev/get-started/set-up-your-environment/).
+**Tulis kodemu di `App.js`.** Kode dari editor situs ini bisa langsung menggantikan isinya, dan layar HP berubah setiap kali berkas disimpan.
 
-Templat bawaannya memakai TypeScript dan navigasi berkas. Kamu tetap bisa menulis JavaScript biasa di berkas `.js` atau `.jsx`. Tanpa memasang apa pun, kode juga bisa dicoba di [Expo Snack](https://snack.expo.dev/).
+Pasang aplikasi Expo Go di HP, lalu pindai kode QR di terminal. HP dan laptop harus di jaringan yang sama.
+
+> **Muncul pesan versi SDK tidak cocok?** Expo Go di toko aplikasi kadang tertinggal dari versi Expo terbaru. Unduh versi yang sesuai dari [halaman Expo Go](https://expo.dev/go), atau buat [development build](https://docs.expo.dev/develop/development-builds/introduction/), yaitu aplikasi pengembangan milikmu sendiri.
+
+Tanpa `--template blank`, kamu mendapat proyek TypeScript dengan navigasi berkas, dan layar utamanya ada di `src/app/index.tsx`. Itu cocok untuk nanti.
+
+Tanpa memasang apa pun, kode juga bisa dicoba di [Expo Snack](https://snack.expo.dev/).
 
 ## Kalau kamu pernah memakai Flutter
 
@@ -347,6 +353,12 @@ const gaya = StyleSheet.create({
 - `keyExtractor` menggantikan `key`, dan hasilnya harus teks.
 - Jangan menaruh `FlatList` di dalam `ScrollView` searah. Ia akan menggambar semua barisnya sekaligus.
 
+## Mengumumkan pesan
+
+Di web kamu memakai `role="status"`. React Native tidak punya role itu. Pakai `aria-live="polite"` pada `Text` yang isinya berubah, supaya TalkBack di Android membacakannya. Properti itu tidak berlaku di iOS, jadi untuk pesan penting panggil juga `AccessibilityInfo.announceForAccessibility('Kode salah')`.
+
+## Papan ketik
+
 Di HP, papan ketik bisa menutupi input. Bungkus layar dengan `KeyboardAvoidingView`, atau letakkan input di bagian atas.
 
 ```kuis
@@ -444,7 +456,7 @@ const gaya = StyleSheet.create({
 })
 ```
 
-**Referensi:** [FlatList](https://reactnative.dev/docs/flatlist), [TextInput](https://reactnative.dev/docs/textinput).
+**Referensi:** [FlatList](https://reactnative.dev/docs/flatlist), [TextInput](https://reactnative.dev/docs/textinput), [Aksesibilitas](https://reactnative.dev/docs/accessibility).
 
 @@ tugas-7
 # Tugas 7: papan kode brankas
@@ -521,7 +533,7 @@ export default function Brankas() {
   return (
     <View style={gaya.layar}>
       <Text style={gaya.kode}>{s.isian.padEnd(4, '_').split('').join(' ')}</Text>
-      <Text role="status" style={gaya.pesan}>{s.pesan}</Text>
+      <Text aria-live="polite" style={gaya.pesan}>{s.pesan}</Text>
       {s.fase === 'main' && (
         <View style={gaya.papan}>
           {TOMBOL.map((t) => (

@@ -42,7 +42,10 @@ const jalur = process.env.BROWSER_PATH ?? [
 ].find(existsSync)
 await new Promise((r) => server.listen(0, '127.0.0.1', r))
 const url = `http://127.0.0.1:${server.address().port}/`
-const browser = await puppeteer.launch({ executablePath: jalur })
+const browser = await puppeteer.launch({
+  executablePath: jalur,
+  args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'], // hasil tes tidak bergantung pada internet
+})
 const total = kerja.length
 
 async function pekerja() {

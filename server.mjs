@@ -4,7 +4,7 @@ import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const akar = fileURLToPath(new URL('public', import.meta.url))
-const tipe = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' }
+const tipe = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.wav': 'audio/wav' }
 
 export const server = createServer(async (req, res) => {
   const jalur = normalize(new URL(req.url, 'http://x').pathname)

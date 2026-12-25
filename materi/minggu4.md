@@ -349,7 +349,7 @@ export default function Game() {
 
 `key={puzzle}` mengulang semuanya sekaligus, tanpa effect tambahan.
 
-**Referensi:** [Sinkronisasi dengan effect](https://react.dev/learn/synchronizing-with-effects), [Mungkin kamu tidak butuh effect](https://react.dev/learn/you-might-not-need-an-effect).
+**Referensi:** [Sinkronisasi dengan effect](https://react.dev/learn/synchronizing-with-effects), [Mungkin kamu tidak butuh effect](https://react.dev/learn/you-might-not-need-an-effect), [Pembatasan timer di Chrome](https://developer.chrome.com/blog/timer-throttling-in-chrome-88).
 
 @@ konten-sebagai-data
 # Konten sebagai data

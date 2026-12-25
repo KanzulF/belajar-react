@@ -8,4 +8,4 @@ Jalankan `npm install` sekali, lalu:
 - `npm test`: menjalankan semua contoh, soal, dan kunci di Chrome/Edge (atur `BROWSER_PATH` kalau lokasinya berbeda)
 - `npm run deploy`: tes, lalu pasang ke Firebase Hosting
 
-Materi ada di `materi/*.md`. `@@ slug` membuka pelajaran baru. Blok kode khusus: `jsx contoh`, `jsx latihan` diikuti `cek` dan `jsx kunci`, serta `kuis`. Tambahkan `rn` untuk tampilan HP. Paling banyak satu `latihan` per pelajaran, dan jangan mengganti slug: keduanya dipakai sebagai kunci simpanan pelajar.
+Materi ada di `materi/*.md`. `@@ slug` membuka pelajaran baru. Gambar, suara, dan JSON untuk contoh ada di `public/`. Blok kode khusus: `jsx contoh`, `jsx latihan` diikuti `cek` dan `jsx kunci`, serta `kuis`. Tambahkan `rn` untuk tampilan HP. Paling banyak satu `latihan` per pelajaran, dan jangan mengganti slug: keduanya dipakai sebagai kunci simpanan pelajar.

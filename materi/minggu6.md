@@ -1,5 +1,5 @@
 @@ minggu Proyek web
-Menyiapkan proyek sungguhan di laptop, lalu membuat escape room kartu lengkap dan memasangnya online.
+Menyiapkan proyek sungguhan di laptop, memuat konten dari JSON, lalu membuat escape room kartu lengkap dan memasangnya online.
 
 @@ vite-dan-deploy
 # Proyek di laptop dan deploy
@@ -137,7 +137,177 @@ test('petunjuk kedua mengurangi 120 detik', () => {
 })
 ```
 
-**Referensi:** [Panduan Vite](https://vite.dev/guide/), [Deploy situs statis](https://vite.dev/guide/static-deploy), [Memulai Firebase Hosting](https://firebase.google.com/docs/hosting/quickstart), [Instalasi React](https://react.dev/learn/installation).
+**Referensi:** [Panduan Vite](https://vite.dev/guide/), [Panduan Vitest](https://vitest.dev/guide/), [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) untuk mengetes komponen, [Deploy situs statis](https://vite.dev/guide/static-deploy), [Memulai Firebase Hosting](https://firebase.google.com/docs/hosting/quickstart), [Instalasi React](https://react.dev/learn/installation).
+
+@@ memuat-konten
+# Memuat konten dari JSON
+
+**Tujuan:** mengambil isi game dari berkas atau CMS, termasuk saat jaringannya lambat atau gagal.
+
+Kalau konten berada di dalam kode, mengganti satu kata berarti build dan deploy ulang. Kalau kontennya berupa JSON yang dimuat saat game dibuka, penulis konten bisa mengubahnya sendiri.
+
+## Tiga keadaan
+
+Data dari jaringan selalu punya tiga keadaan: **memuat**, **gagal**, dan **siap**. Simpan sebagai satu state, seperti fase game.
+
+```jsx contoh
+import { useEffect, useState } from 'react'
+
+function useKonten(url) {
+  const [hasil, setHasil] = useState({ status: 'memuat' })
+
+  useEffect(() => {
+    let batal = false
+    setHasil({ status: 'memuat' })
+
+    async function muat() {
+      try {
+        const jawaban = await fetch(url)
+        if (!jawaban.ok) throw new Error(`Status ${jawaban.status}`)
+        const konten = await jawaban.json()
+        if (!batal) setHasil({ status: 'siap', konten })
+      } catch (e) {
+        if (!batal) setHasil({ status: 'gagal', pesan: e.message })
+      }
+    }
+    muat()
+    return () => { batal = true }
+  }, [url])
+
+  return hasil
+}
+
+export default function Pilih() {
+  const [nama, setNama] = useState('toko-jam')
+  const { status, konten, pesan } = useKonten(`/konten/${nama}.json`)
+
+  return (
+    <>
+      <div className="baris">
+        <button onClick={() => setNama('toko-jam')}>Toko jam</button>
+        <button onClick={() => setNama('email-palsu')}>Email palsu</button>
+        <button onClick={() => setNama('tidak-ada')}>Konten yang tidak ada</button>
+      </div>
+      {status === 'memuat' && <p role="status">Memuat game...</p>}
+      {status === 'gagal' && <p role="alert" className="salah">Game tidak bisa dimuat ({pesan}).</p>}
+      {status === 'siap' && (
+        <>
+          <h2>{konten.judul}</h2>
+          <ul>{konten.kartu.map((k) => <li key={k.nomor}>{k.nomor}. {k.judul}</li>)}</ul>
+        </>
+      )}
+    </>
+  )
+}
+```
+
+## Kenapa ada variabel `batal`
+
+Pemain menekan "Toko jam", lalu cepat menekan "Email palsu". Dua permintaan berjalan, dan jawabannya bisa datang **terbalik**. Tanpa `batal`, jawaban lama yang terlambat menimpa yang baru. Fungsi pembersih menandai permintaan lama supaya hasilnya diabaikan.
+
+## Jangan langsung percaya
+
+JSON dari CMS adalah data dari luar. Jalankan `periksaKonten` dari [konten sebagai data](#/konten-sebagai-data) setelah memuat, dan tampilkan pesan yang jelas kalau ada masalah. Ketahuan di layar pembuka jauh lebih baik daripada macet di menit ke-20.
+
+Di proyek Vite, letakkan berkasnya di `public/konten/toko-jam.json`. Untuk aplikasi yang banyak mengambil data, pustaka seperti TanStack Query mengurus cache dan percobaan ulang. Untuk satu berkas konten, hook di atas sudah cukup.
+
+```kuis
+? Server menjawab 404. Apa yang dilakukan `fetch`?
+- Melempar error
++ Memberi jawaban dengan `ok` bernilai `false`
+- Mencoba lagi
+> Karena itu `if (!jawaban.ok) throw ...` harus ditulis sendiri.
+
+? Apa gunanya `return () => { batal = true }`?
+- Menghentikan server
++ Mengabaikan jawaban lama yang datang terlambat
+- Mengosongkan layar
+> Tanpa itu, konten yang tampil bisa berbeda dari pilihan terakhir pemain.
+```
+
+## Latihan
+
+Lengkapi layar pembuka. Saat memuat tampilkan "Memuat game...". Kalau gagal (jaringan putus atau status bukan 200-an), tampilkan "Game tidak bisa dimuat" dan tombol "Coba lagi" yang benar-benar memuat ulang. Kalau berhasil, tampilkan judul konten di `<h1>` dan "3 kartu".
+
+```jsx latihan
+import { useEffect, useState } from 'react'
+
+const URL_KONTEN = '/konten/toko-jam.json'
+
+export default function Pembuka() {
+  return <p>Belum jadi</p>
+}
+```
+
+```cek
+const asli = window.fetch
+const jawab = (ok, isi) => async () => { await tunggu(150); return { ok, status: ok ? 200 : 500, json: async () => isi } }
+const kontenUji = { judul: 'Konten uji', kartu: [{ nomor: 1 }, { nomor: 2 }] }
+await tunggu(400)
+cek('Konten asli tampil', semua('h1')[0]?.textContent === 'Rahasia Toko Jam' && ada('3 kartu'))
+window.fetch = jawab(false, {})
+await muatUlang()
+cek('Pesan memuat tampil', ada('Memuat game...'))
+await tunggu(200)
+cek('Status 500 dianggap gagal', ada('Game tidak bisa dimuat') && !ada('Memuat game...'))
+window.fetch = async () => { throw new TypeError('jaringan putus') }
+await klik('Coba lagi'); await tunggu(60)
+cek('Jaringan putus ditangani', ada('Game tidak bisa dimuat'))
+window.fetch = jawab(true, kontenUji)
+await klik('Coba lagi')
+cek('Coba lagi kembali memuat', ada('Memuat game...') && !ada('tidak bisa dimuat'))
+await tunggu(250)
+cek('Berhasil setelah dicoba lagi', ada('Konten uji') && ada('2 kartu'))
+window.fetch = asli
+```
+
+```jsx kunci
+import { useEffect, useState } from 'react'
+
+const URL_KONTEN = '/konten/toko-jam.json'
+
+export default function Pembuka() {
+  const [hasil, setHasil] = useState({ status: 'memuat' })
+  const [percobaan, setPercobaan] = useState(1)
+
+  useEffect(() => {
+    let batal = false
+    setHasil({ status: 'memuat' })
+
+    async function muat() {
+      try {
+        const jawaban = await fetch(URL_KONTEN)
+        if (!jawaban.ok) throw new Error(`Status ${jawaban.status}`)
+        const konten = await jawaban.json()
+        if (!batal) setHasil({ status: 'siap', konten })
+      } catch {
+        if (!batal) setHasil({ status: 'gagal' })
+      }
+    }
+    muat()
+    return () => { batal = true }
+  }, [percobaan])
+
+  if (hasil.status === 'memuat') return <p role="status">Memuat game...</p>
+  if (hasil.status === 'gagal')
+    return (
+      <>
+        <p role="alert">Game tidak bisa dimuat</p>
+        <button onClick={() => setPercobaan((n) => n + 1)}>Coba lagi</button>
+      </>
+    )
+  return (
+    <>
+      <h1>{hasil.konten.judul}</h1>
+      <p>{`${hasil.konten.kartu.length} kartu`}</p>
+    </>
+  )
+}
+```
+
+`percobaan` tidak pernah ditampilkan. Tugasnya hanya menjadi ketergantungan yang berubah, supaya effect berjalan lagi.
+
+**Referensi:** [Mengambil data di effect](https://react.dev/learn/synchronizing-with-effects#fetching-data), [Async/await](https://javascript.info/async-await).
 
 @@ proyek-web
 # Proyek web: Rahasia Toko Jam
@@ -474,6 +644,8 @@ export default function Game() {
 ## Pengembangan
 
 - [ ] Layar refleksi setelah menang: tiap gembok beserta alasannya.
+- [ ] Pindahkan `KONTEN` ke berkas JSON dan muat dengan hook dari [materi memuat konten](#/memuat-konten).
+- [ ] Gambar ruangan dan bunyi gembok dari minggu 5.
 - [ ] Dua bahasa dengan context.
 - [ ] Petunjuk 1 baru tersedia dua menit setelah gembok terbuka.
 - [ ] Pasang online dan minta tiga orang mencoba.
