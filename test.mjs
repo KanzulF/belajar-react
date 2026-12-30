@@ -47,13 +47,16 @@ async function konteksBaru(browser) {
   return konteks
 }
 
-async function pekerja(browser, kerja) {
-  const mesin = browser.browserType().name()
+async function pekerja(browser, kerja, lambat) {
+  const mesin = browser.browserType().name() + (lambat ? ` CPU ${lambat}x` : '')
   const konteks = await konteksBaru(browser)
   const hal = await konteks.newPage()
-  hal.on('pageerror', (e) => gagal.push(`${mesin}, error halaman: ${e.message}`))
+  if (lambat) await (await konteks.newCDPSession(hal)).send('Emulation.setCPUThrottlingRate', { rate: lambat })
+  let kini
+  hal.on('pageerror', (e) => kini?.galat || gagal.push(`${mesin}, error halaman: ${e.message}`))
   await hal.goto(url)
   for (let k; (k = kerja.shift()); ) {
+    kini = k
     const pesan = await hal.evaluate(
       (k) =>
         new Promise((selesai) => {
@@ -75,7 +78,7 @@ async function pekerja(browser, kerja) {
     if (k.harap === 'bersih' && error.length) gagal.push(`${k.nama}: ${error.join(' | ')}`)
     if (k.harap === 'error' && !error.length) gagal.push(`${k.nama}: seharusnya menampilkan error`)
     if (k.harap === 'gagal' && (!belum.length || !hasil.length)) gagal.push(`${k.nama}: sudah lolos sebelum dikerjakan`)
-    if (k.harap === 'lolos' && (belum.length || !hasil.length || error.length)) gagal.push(`${k.nama}: ${[...belum, ...error].join(' | ') || 'tidak ada hasil'}`)
+    if (k.harap === 'lolos' && (belum.length || !hasil.length || (error.length && !k.galat))) gagal.push(`${k.nama}: ${[...belum, ...error].join(' | ') || 'tidak ada hasil'}`)
   }
 }
 
@@ -163,6 +166,8 @@ const mesin = [
   [await chromium.launch({ channel: process.env.CHANNEL ?? 'chrome' }), kerja, 12],
   [await webkit.launch(), kerja.filter((k) => k.harap !== 'gagal'), 6],
 ]
+const BERWAKTU = /^(effect-dan-timer|tugas-4|custom-hook-dan-simpan|gambar-dan-gerak|tugas-5|memuat-konten|proyek-web|rn-animasi-simpan|proyek-rn|error-boundary|tes-komponen|seret-kartu)\//
+const lambat = kerja.filter((k) => k.harap === 'lolos' && BERWAKTU.test(k.nama))
 const alur = dites ? 0 : ujiSitus().length
 // Bergantian, karena beberapa pemeriksaan memakai waktu nyata dan bisa meleset kalau CPU berebut.
 for (const [browser, daftar, jumlah] of mesin) {
@@ -172,6 +177,8 @@ for (const [browser, daftar, jumlah] of mesin) {
     ...Array.from({ length: jumlah }, () => pekerja(browser, antrean)),
     ...(dites ? [] : ujiSitus(browser, harap).map((uji) => uji().catch((e) => harap(e.message, false)))),
   ])
+  // HP lambat: kunci yang bergantung pada waktu tidak boleh dinilai salah.
+  if (browser.browserType() === chromium) await Promise.all([0, 1].map(() => pekerja(browser, lambat, 6)))
   await browser.close()
 }
 server.close()

@@ -245,23 +245,25 @@ export default function Pembuka() {
 
 ```cek
 const asli = window.fetch
-const jawab = (ok, isi) => async () => { await tunggu(150); return { ok, status: ok ? 200 : 500, json: async () => isi } }
+// Jawaban baru datang saat lepas() dipanggil, jadi keadaan memuat bisa diperiksa tanpa berlomba dengan waktu.
+let lepas = () => {}
+const jawab = (ok, isi) => () => new Promise((r) => { lepas = () => r({ ok, status: ok ? 200 : 500, json: async () => isi }) })
 const kontenUji = { judul: 'Konten uji', kartu: [{ nomor: 1 }, { nomor: 2 }] }
-for (let i = 0; i < 80 && !semua('h1').length; i++) await tunggu(100) // jaringan bisa lambat
+await sampai(() => semua('h1').length, 8000)
 cek('Konten asli tampil', semua('h1')[0]?.textContent === 'Rahasia Toko Jam' && ada('3 kartu'))
 window.fetch = jawab(false, {})
 await muatUlang()
 cek('Pesan memuat tampil', ada('Memuat game...'))
-await tunggu(200)
-cek('Status 500 dianggap gagal', ada('Game tidak bisa dimuat') && !ada('Memuat game...'))
+lepas()
+cek('Status 500 dianggap gagal', await sampai(() => ada('Game tidak bisa dimuat') && !ada('Memuat game...'), 2000))
 window.fetch = async () => { throw new TypeError('jaringan putus') }
-await klik('Coba lagi'); await tunggu(60)
-cek('Jaringan putus ditangani', ada('Game tidak bisa dimuat'))
+await klik('Coba lagi')
+cek('Jaringan putus ditangani', await sampai(() => ada('Game tidak bisa dimuat'), 2000))
 window.fetch = jawab(true, kontenUji)
 await klik('Coba lagi')
 cek('Coba lagi kembali memuat', ada('Memuat game...') && !ada('tidak bisa dimuat'))
-await tunggu(250)
-cek('Berhasil setelah dicoba lagi', ada('Konten uji') && ada('2 kartu'))
+lepas()
+cek('Berhasil setelah dicoba lagi', await sampai(() => ada('Konten uji') && ada('2 kartu'), 2000))
 window.fetch = asli
 ```
 
@@ -412,8 +414,8 @@ await klik('Mulai'); await klik('Ambil 27')
 const salah = async (n) => { for (let i = 0; i < n; i++) { await isi('1111'); await klik('Buka') } }
 await salah(3)
 cek('Salah ketiga mengurangi 3 menit', sekitar(540))
-await salah(3); await tunggu(400)
-cek('Waktu habis mengakhiri game', ada('Waktu habis'))
+await salah(3)
+cek('Waktu habis mengakhiri game', await sampai(() => ada('Waktu habis')))
 ```
 
 ```jsx kunci

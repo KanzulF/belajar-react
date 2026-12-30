@@ -305,14 +305,12 @@ export default function Game() {
 ```cek
 const tombol = () => semua('button')[0]
 cek('Awalnya menunggu', tombol().disabled && tombol().textContent === 'Tunggu')
-await tunggu(1150)
-cek('Aktif setelah 1 detik', !tombol().disabled && tombol().textContent === 'Lihat petunjuk')
+cek('Aktif setelah 1 detik', await sampai(() => !tombol().disabled && tombol().textContent === 'Lihat petunjuk'))
 await klik('Lihat petunjuk')
 cek('Petunjuk tampil', ada('Lihat jam dinding'))
 await klik('Puzzle berikutnya')
 cek('Jeda dan petunjuk diulang', ada('Puzzle 2') && !ada('Lihat jam dinding') && semua('button')[0].disabled)
-await tunggu(1150)
-cek('Aktif lagi di puzzle 2', ada('Lihat petunjuk'))
+cek('Aktif lagi di puzzle 2', await sampai(() => ada('Lihat petunjuk')))
 ```
 
 ```jsx kunci

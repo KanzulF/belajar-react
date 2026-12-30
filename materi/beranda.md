@@ -1,6 +1,6 @@
 # Belajar React dengan membuat game
 
-Delapan minggu, 5 sampai 7 jam per minggu, dari JavaScript sampai escape room kartu di web dan brankas di HP. Semua kode bisa diubah dan dijalankan di halaman ini.
+Delapan minggu, 5 sampai 7 jam per minggu, dari JavaScript sampai escape room kartu di web dan brankas di HP. Minggu kesembilan adalah tambahan untuk bekal kerja di tim. Semua kode bisa diubah dan dijalankan di halaman ini.
 
 <div class="ajakan"></div>
 

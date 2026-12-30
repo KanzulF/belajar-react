@@ -138,8 +138,7 @@ export default function Rekor() {
 ```
 
 ```cek
-await tunggu(100)
-cek('Awalnya belum ada rekor', ada('Belum ada rekor'))
+cek('Awalnya belum ada rekor', await sampai(() => ada('Belum ada rekor'), 2000))
 await klik('Selesai 50')
 cek('Rekor pertama dicatat', ada('Rekor: 50 detik'))
 await klik('Selesai 40')
@@ -236,8 +235,7 @@ const gaya = StyleSheet.create({
 ```cek
 const sisa = () => Number(teks().match(/Sisa (\d+)/)?.[1])
 const tekan = async (t) => { for (const x of t) await klik(x) }
-await tunggu(100)
-cek('Pembuka tanpa rekor', ada('Belum ada rekor'))
+cek('Pembuka tanpa rekor', await sampai(() => ada('Belum ada rekor'), 2000))
 await klik('Mulai')
 cek('Waktu mulai dari 60', sisa() >= 58 && sisa() <= 60)
 await tekan(['1', '2', 'OK'])
@@ -256,8 +254,7 @@ cek('Rekor tampil di pembuka', ada(`Rekor: ${detik} detik`))
 cek('Rekor tersimpan', localStorage.getItem('brankas-rekor')?.includes(String(detik)))
 await klik('Mulai')
 for (let i = 0; i < 6; i++) await tekan(['1', '1', '1', '1', 'OK'].filter(() => !ada('Waktu habis')))
-await tunggu(400)
-cek('Enam kali salah menghabiskan waktu', ada('Waktu habis'))
+cek('Enam kali salah menghabiskan waktu', await sampai(() => ada('Waktu habis')))
 ```
 
 ```jsx kunci
@@ -614,7 +611,8 @@ daftar.map((x) => x.id === id ? { ...x, a: 1 } : x) // ubah
 
 ## Setelah selesai
 
-1. **TypeScript.** Situs ini memakai JavaScript, tetapi banyak tim, dan templat bawaan Expo, memakai TypeScript. Mulailah dengan membaca: `type Kartu = { nomor: number; judul: string }` hanya menjelaskan bentuk data yang sudah kamu kenal. Panduannya ada di [React dengan TypeScript](https://react.dev/learn/typescript).
-2. **Navigasi antar layar di HP** dengan [Expo Router](https://docs.expo.dev/router/introduction/).
-3. **Permainan banyak perangkat**, misalnya layar besar dan HP peserta, membutuhkan server waktu nyata. Reducer yang sudah kamu pisahkan bisa dipindah ke server.
-4. **Membaca kode orang lain.** Buka satu proyek game di tempatmu bekerja dan cari: di mana kontennya, di mana aturannya, di mana timernya.
+1. **Bekal kerja.** Tes komponen, menahan error, dan menyeret kartu ada di [minggu 9](#/tes-komponen).
+2. **TypeScript.** Situs ini memakai JavaScript, tetapi banyak tim, dan templat bawaan Expo, memakai TypeScript. Mulailah dengan membaca: `type Kartu = { nomor: number; judul: string }` hanya menjelaskan bentuk data yang sudah kamu kenal. Panduannya ada di [React dengan TypeScript](https://react.dev/learn/typescript).
+3. **Navigasi antar layar di HP** dengan [Expo Router](https://docs.expo.dev/router/introduction/).
+4. **Permainan banyak perangkat**, misalnya layar besar dan HP peserta, membutuhkan server waktu nyata. Reducer yang sudah kamu pisahkan bisa dipindah ke server.
+5. **Membaca kode orang lain.** Buka satu proyek game di tempatmu bekerja dan cari: di mana kontennya, di mana aturannya, di mana timernya.

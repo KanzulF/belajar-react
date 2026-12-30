@@ -602,8 +602,8 @@ export default function Ruang() {
 ```
 
 ```cek
-await tunggu(150)
 const gambar = semua('img')[0]
+await sampai(() => gambar?.complete && gambar.clientHeight, 2000)
 const tepat = (label, x, y) => {
   const t = semua('button').find((b) => b.textContent === label)?.getBoundingClientRect()
   const g = gambar.getBoundingClientRect()
@@ -812,10 +812,9 @@ const isiKartu = (n) => semua(`[aria-label^="Kartu ${n}"]`)[0]?.textContent ?? '
 cek('Enam kartu tertutup', semua('[aria-label^="Kartu "]').length === 6 && !/🔑|📜/u.test(teks()))
 await klik('Kartu 1'); await klik('Kartu 1')
 cek('Klik kartu yang sama bukan pasangan', isiKartu(1).includes('🔑') && ada('Langkah: 0'))
-await klik('Kartu 2'); await klik('Kartu 3')
+await klik('Kartu 2', 0); await klik('Kartu 3', 0)
 cek('Klik ketiga diabaikan', ada('Langkah: 1') && !isiKartu(3).includes('📜'))
-await tunggu(650)
-cek('Kartu yang beda menutup', !isiKartu(1).includes('🔑'))
+cek('Kartu yang beda menutup', await sampai(() => !isiKartu(1).includes('🔑')))
 await klik('Kartu 1'); await klik('Kartu 5'); await tunggu(650)
 cek('Pasangan tetap terbuka', isiKartu(1).includes('🔑') && isiKartu(5).includes('🔑') && ada('Langkah: 2'))
 cek('Kemajuan disimpan dengan kunci memori-v1', localStorage.getItem('memori-v1') !== null)

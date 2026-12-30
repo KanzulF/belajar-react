@@ -49,6 +49,15 @@ const akar = document.getElementById('root')
 let pohon
 const tunggu = (ms = 40) => new Promise((r) => setTimeout(r, ms))
 const teks = () => akar.innerText
+// Menunggu hasilnya, bukan waktunya: di HP lambat, waktu tetap membuat jawaban benar dinilai salah.
+async function sampai(syarat, batas = 6000) {
+  const akhir = Date.now() + batas
+  while (!syarat()) {
+    if (Date.now() > akhir) return false
+    await tunggu(20)
+  }
+  return true
+}
 const namaElemen = (el) => (el.getAttribute('aria-label') ?? el.innerText).trim()
 
 async function pasang() {
@@ -57,6 +66,7 @@ async function pasang() {
   if (modul.default) {
     pohon = createRoot(akar)
     pohon.render(createElement(modul.default))
+    await sampai(() => akar.childElementCount, 1000)
     await tunggu(120)
   } else {
     document.body.classList.add('tanpa-layar')
@@ -66,6 +76,7 @@ async function pasang() {
 
 const bantuan = {
   tunggu,
+  sampai,
   teks,
   catatan,
   // innerText WebKit bisa melewatkan isi yang baru muncul, jadi elemen terdalam ikut diperiksa.
@@ -77,12 +88,12 @@ const bantuan = {
     pohon.unmount()
     await pasang()
   },
-  async klik(label) {
+  async klik(label, jeda) {
     const calon = [...akar.querySelectorAll('button,[role=button],[tabindex="0"],a')]
     const el = calon.find((e) => namaElemen(e) === label) ?? calon.find((e) => namaElemen(e).includes(label))
     if (!el) throw new Error(`Tombol "${label}" tidak ditemukan`)
     el.click()
-    await tunggu()
+    await tunggu(jeda)
   },
   async isi(nilai, urutan = 0) {
     const el = akar.querySelectorAll('input,textarea')[urutan]

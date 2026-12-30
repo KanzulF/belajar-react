@@ -15,8 +15,9 @@ import m5 from '../materi/minggu5.md'
 import m6 from '../materi/minggu6.md'
 import m7 from '../materi/minggu7.md'
 import m8 from '../materi/minggu8.md'
+import m9 from '../materi/minggu9.md'
 
-const minggu = bacaMateri([m1, m2, m3, m4, m5, m6, m7, m8])
+const minggu = bacaMateri([m1, m2, m3, m4, m5, m6, m7, m8, m9])
 const semua = minggu.flatMap((m, i) => m.pelajaran.map((p) => ({ ...p, minggu: i + 1 })))
 semua.forEach((p, i) => (p.nomor = i + 1))
 
